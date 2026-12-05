@@ -27,7 +27,7 @@ export function buildAgentDialog<T extends object>(ui: UiBuilder<T>, namespace: 
       el("button", { type: "button", "data-agent-disconnect": true, hidden: true }, message("agent.disconnect", "Disconnect"))
     ),
     el("p", {}, message("agent.local",
-      "Start the local connector with npm run agent:connector, then copy the pairing prompt to your AI. The code expires after two minutes. A paired session lasts up to two hours.")),
+      "Copy the pairing prompt to a local AI Agent. If the connector is offline, a local Agent with terminal access can download, verify, and start it automatically; remote Agents require manual startup. The code expires after two minutes. A paired session lasts up to two hours.")),
     el("div", { class: "schematic-agent-status-divider", role: "separator" }),
     el("p", { "data-agent-state": true, role: "status" }),
     el("textarea", {

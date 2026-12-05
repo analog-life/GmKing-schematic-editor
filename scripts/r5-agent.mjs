@@ -1,20 +1,20 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { once } from "node:events";
+import { promises as fs } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { clickSelector, evaluate, launchBrowser, navigate, openPage, serveDist, waitFor } from "./browser-smoke.mjs";
 
 const endpoint = "http://127.0.0.1:43765/agent";
-const connector = spawn(process.execPath, [fileURLToPath(new URL("../tools/schematic-agent/connector.mjs", import.meta.url))],
-  { windowsHide: true, stdio: ["ignore", "pipe", "inherit"] });
+const connectorFile = "connector-1.0.1-beta.mjs";
+const connectorSha256 = "23e199a4c62dc51c04deac91b8b0d2322bea4ad162d29218c1ed5c01c9d37403";
 const server = await serveDist(fileURLToPath(new URL("../apps/web/dist", import.meta.url)));
-let browser, page, token;
+let browser, page, token, connector, downloadDirectory;
 
 try {
-  await Promise.race([
-    once(connector.stdout, "data"),
-    once(connector, "exit").then(([code]) => { throw new Error("Connector exited: " + code); })
-  ]);
   browser = await launchBrowser();
   page = await openPage(browser.baseUrl, "about:blank");
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1600, height: 980, deviceScaleFactor: 1, mobile: false });
@@ -27,6 +27,29 @@ try {
   assert.equal(bootstrap.site, server.url);
   assert.equal(bootstrap.sheetId, "top");
   assert(bootstrap.projectId);
+  assert.deepEqual(bootstrap.connector, {
+    download: `${server.url}agent/${connectorFile}`,
+    sha256: connectorSha256,
+    node: ">=22.13.0"
+  });
+  await waitFor(page, () => document.querySelector("[data-agent-banner]").dataset.agentStatus === "offline",
+    "Connector should initially be offline");
+
+  const downloadResponse = await fetch(bootstrap.connector.download, { signal: AbortSignal.timeout(12000) });
+  assert.equal(downloadResponse.status, 200);
+  const connectorBytes = Buffer.from(await downloadResponse.arrayBuffer());
+  assert.equal(createHash("sha256").update(connectorBytes).digest("hex"), bootstrap.connector.sha256);
+  downloadDirectory = await fs.mkdtemp(path.join(tmpdir(), "schematic-agent-download-"));
+  const downloadedConnector = path.join(downloadDirectory, connectorFile);
+  await fs.writeFile(downloadedConnector, connectorBytes);
+  connector = spawn(process.execPath, [downloadedConnector], { windowsHide: true, stdio: ["ignore", "pipe", "inherit"] });
+  await Promise.race([
+    once(connector.stdout, "data"),
+    once(connector, "exit").then(([code]) => { throw new Error("Downloaded connector exited: " + code); })
+  ]);
+  await waitFor(page, () => document.querySelector("[data-agent-banner]").dataset.agentStatus === "waiting",
+    "Downloaded connector did not become ready");
+
   await clickSelector(page, "[data-agent-copy]");
   await waitFor(page, () => document.querySelector("[data-agent-feedback]").textContent === "Text copied.", "Clipboard copy failed");
   const clipboard = await evaluate(page, () => navigator.clipboard.readText());
@@ -140,22 +163,29 @@ try {
   const denied = await fetch(endpoint, { method: "POST", headers: { Origin: "https://example.com", "Content-Type": "application/json" },
     body: JSON.stringify({ method: "snapshot", token }) });
   assert.equal(denied.status, 403);
-  console.log("R5 Agent passed: local pairing, clipboard, snapshot topology, dry run, rollback, atomic history, revision conflict, human writer, suspend, reclaim and expiration.");
+  console.log("R5 Agent passed: automatic connector download, SHA-256 verification and startup, local pairing, clipboard, snapshot topology, dry run, rollback, atomic history, revision conflict, human writer, suspend, reclaim and expiration.");
 } finally {
   page?.close();
   await browser?.close();
   await server.close();
-  if (connector.exitCode === null) {
+  if (connector?.exitCode === null) {
     const stopped = once(connector, "exit");
     connector.kill();
     await stopped;
   }
+  if (downloadDirectory) await fs.rm(downloadDirectory, { recursive: true, force: true });
 }
 
 async function beginPairing() {
   await clickSelector(page, "[data-schematic-open-agent]");
+  assert.match(await evaluate(page, () => document.querySelector("[data-schematic-agent-dialog]").textContent),
+    /download, verify, and start it automatically/);
   await clickSelector(page, "[data-agent-connect]");
-  await waitFor(page, () => document.querySelector("[data-agent-banner]").dataset.agentStatus === "waiting", "Loopback connector did not become ready");
+  await waitFor(page, () => {
+    const text = document.querySelector("[data-agent-prompt]").value;
+    try { return Boolean(JSON.parse(text.slice(text.lastIndexOf("\n{"))).code); }
+    catch { return false; }
+  }, "Pairing prompt did not become available");
   const text = await evaluate(page, () => document.querySelector("[data-agent-prompt]").value);
   return JSON.parse(text.slice(text.lastIndexOf("\n{")));
 }

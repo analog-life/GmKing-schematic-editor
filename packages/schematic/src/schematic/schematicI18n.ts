@@ -26,7 +26,7 @@ const ZH: Record<string, string> = {
   "agent.disconnect": "取消连接",
   "agent.suspended": "连接已暂停。",
   "agent.prompt": "给 AI Agent 的文本",
-  "agent.local": "先运行 npm run agent:connector 启动本机连接器，再将配对提示词复制给 AI。配对码两分钟内有效，配对成功后会话最长持续两小时。",
+  "agent.local": "将配对提示词复制给本机 AI Agent。连接器离线时，具有终端权限的本机 Agent 可按提示自动下载、校验并启动；远程 Agent 需由你手动启动连接器。配对码两分钟内有效，配对成功后会话最长持续两小时。",
   "agent.currentStatus": "当前状态：{status}",
   "agent.manual": "人工编辑",
   "agent.waiting": "等待 AI 配对",

@@ -46,8 +46,8 @@
         </section>
         <section>
           <h2>Work with an AI Agent</h2>
-          <p>Run <code>npm run agent:connector</code> from the Schematic Editor source folder. In the editor, choose <strong>AI → Hand off to AI → Copy text</strong> and paste the prompt into your local Agent. Allow local network access if the browser asks. Pairing uses a two-minute, single-use code. A paired session lasts up to two hours.</p>
-          <p>The dialog's <strong>Current status</strong> line follows manual editing, pairing, connection, suspension, and offline states. When paired, the green bar shows <strong>AI connected</strong>. You can edit normally. AI transactions use the latest project revision and enter the same Undo history. <strong>Suspend</strong> pauses AI access. <strong>Disconnect</strong> and <strong>Reclaim editing</strong> both revoke the session. The connector only listens on this computer.</p>
+          <p>In the editor, choose <strong>AI → Hand off to AI → Copy text</strong> and paste the prompt into a local Agent with terminal and process permissions. If the connector is not running, the prompt directs the Agent to download the versioned connector from this site, verify its published SHA-256, and start it directly with Node.js 22.13 or newer. No source checkout, <code>npm install</code>, or build is needed. A remote or isolated Agent cannot start a connector on your computer; in that case, run <code>npm run agent:connector</code> from the Schematic Editor source folder yourself. Allow local network access if the browser asks. Pairing uses a two-minute, single-use code. A paired session lasts up to two hours.</p>
+          <p>The dialog's <strong>Current status</strong> line follows manual editing, pairing, connection, suspension, and offline states. When paired, the green bar shows <strong>AI connected</strong>. You can edit normally. AI transactions use the latest project revision and enter the same Undo history. <strong>Suspend</strong> pauses AI access. <strong>Disconnect</strong> and <strong>Reclaim editing</strong> both revoke the session. The connector only listens on this computer, and schematic data is not uploaded to the website server.</p>
         </section>
         <section>
           <h2>Editor options</h2>
@@ -94,8 +94,8 @@
         </section>
         <section>
           <h2>与 AI Agent 协作</h2>
-          <p>在 Schematic Editor 源码目录运行 <code>npm run agent:connector</code>。在编辑器选择 <strong>AI → 交给 AI 修改 → 复制文本</strong>，将提示词粘贴给本机 Agent。若浏览器询问，请允许本地网络访问。配对码两分钟内可以使用一次，配对成功后会话最长持续两小时。</p>
-          <p>弹窗中的<strong>当前状态</strong>会随人工编辑、等待配对、已连接、暂停和离线状态更新。配对后，顶部绿条显示<strong>AI 已连接</strong>，仍可正常手工编辑。AI 事务按最新项目修订号提交，与手工操作使用同一个撤销历史。<strong>暂停连接</strong>会暂停 AI 访问。<strong>取消连接</strong>和<strong>收回编辑权</strong>都会撤销会话。连接器只监听本机。</p>
+          <p>在编辑器选择 <strong>AI → 交给 AI 修改 → 复制文本</strong>，将提示词粘贴给具有终端和进程权限的本机 Agent。连接器未运行时，提示词会引导 Agent 从当前站点下载带版本号的连接器，核对公布的 SHA-256，再用 Node.js 22.13 或更高版本直接启动；无需下载源码、执行 <code>npm install</code> 或构建。远程或隔离环境中的 Agent 无法在你的电脑上启动连接器，此时需自行在 Schematic Editor 源码目录运行 <code>npm run agent:connector</code>。若浏览器询问，请允许本地网络访问。配对码两分钟内可以使用一次，配对成功后会话最长持续两小时。</p>
+          <p>弹窗中的<strong>当前状态</strong>会随人工编辑、等待配对、已连接、暂停和离线状态更新。配对后，顶部绿条显示<strong>AI 已连接</strong>，仍可正常手工编辑。AI 事务按最新项目修订号提交，与手工操作使用同一个撤销历史。<strong>暂停连接</strong>会暂停 AI 访问。<strong>取消连接</strong>和<strong>收回编辑权</strong>都会撤销会话。连接器只监听本机，图纸不会上传到网站服务器。</p>
         </section>
         <section>
           <h2>编辑器选项</h2>
