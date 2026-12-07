@@ -45,6 +45,7 @@ export interface NetlistDesign {
 export interface NetlistBuildOptions {
   config?: Partial<NetlistDeviceConfig>;
   hierarchy?: boolean;
+  globalNets?: readonly string[];
 }
 
 export function hasNetlistErrors(design: NetlistDesign) {

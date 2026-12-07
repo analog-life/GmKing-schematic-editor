@@ -56,7 +56,8 @@ export interface SchematicAnalysisControllerPort {
   destroy(): void;
   clearActivePick(): void;
   hasActivePick(): boolean;
-  pickNet(point: Point): boolean;
+  hasActiveComponentPick?(): boolean;
+  pickNet(point: Point, componentId?: string): boolean;
   refreshNetSelectorsFromNames(nets: Iterable<string>, requestedSelection?: AnalysisPortSelection): void;
   refreshNetSelectors(netlist?: ExtractedNetlist, requestedSelection?: AnalysisPortSelection): void;
   selection(): AnalysisPortSelection;

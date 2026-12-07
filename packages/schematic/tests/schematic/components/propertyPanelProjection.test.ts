@@ -533,9 +533,7 @@ describe("schematic property panel projection", () => {
     expect(projected?.variants).toBeUndefined();
     expect(projected?.mosView).toEqual({
       pins: mixed,
-      gateStyle: mixed,
-      arrow: mixed,
-      noneAllowed: false
+      arrow: mixed
     });
     expect(projected?.transistorCircle).toEqual(uniform(false));
   });

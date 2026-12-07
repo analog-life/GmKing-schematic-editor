@@ -19,7 +19,7 @@
         </section>
         <section>
           <h2>Connect and label nets</h2>
-          <p>Press <kbd>W</kbd> and click a pin, wire, or grid point to start a wire. The preview shows the snap point and the route. Click to add bends, then double-click or press <kbd>Enter</kbd> at the endpoint to finish. Press <kbd>L</kbd>, enter a net name, and confirm. Click near a wire or junction when the snap marker appears to place the label. Press <kbd>Esc</kbd> to cancel.</p>
+          <p>Press <kbd>W</kbd> and click a pin, wire, or grid point to start a wire. The preview shows the snap point and the route. Click blank grid points to add bends. Click a pin or existing wire once to finish. For a floating endpoint, double-click or press <kbd>Enter</kbd>. Select one component and press <kbd>Q</kbd> to edit its properties in a dialog. Press <kbd>L</kbd>, enter a net name, and confirm. Click near a wire or junction when the snap marker appears to place the label. Press <kbd>Esc</kbd> to cancel.</p>
           <p>Net Labels are case-sensitive. Wires on the same sheet with identical labels are electrically connected. Use <code>OUT&lt;7:0&gt;</code> for a bus. To use one bit, draw a separate wire and label it <code>OUT&lt;3&gt;</code>.</p>
         </section>
         <section>
@@ -41,12 +41,24 @@
           <p>Renaming a pin preserves its connection. Moving a pin to another side or deleting it leaves parent wires where they are. Reconnect any loose ends in the parent sheet. Export <strong>Project JSON</strong> to save all sheets in one editable file.</p>
         </section>
         <section>
+          <h2>Analyze a small-signal circuit</h2>
+          <p>Click <strong>H(s)</strong> to open Analysis. Select an independent voltage or current source, or set two nets for a test voltage. Select two output nets for a voltage difference, or choose a branch or transistor terminal for current. In the branch selector, <code>p→n</code> is positive. Terminal current is positive into the device.</p>
+          <p>Expand <strong>Small-signal models</strong> to set a MOSFET or BJT model for the operating point you want to study. Leave a field blank to retain its symbol, enter an engineering value such as <code>2m</code> or <code>1p</code>, or share a symbolic name between devices to assume parameter matching. MOSFETs have <code>gm</code> and <code>ro</code> enabled by default. Enable other contributions individually. Model settings are saved with the local workspace.</p>
+          <p>Compute <strong>H(s)</strong> to see the DC small-signal gain and poles and zeros when available. Expand the result to see its polynomial form. Compute either impedance separately. When measuring current, use a voltage port definition to measure output impedance. Click <strong>Stop</strong> to interrupt a calculation.</p>
+          <p>Choose <strong>Differential</strong> and pick two output nets. For excitation, choose two input nets, two independent voltage sources, or two independent current sources. For voltage sources, connect both <code>n</code> terminals to the same reference and the <code>p</code> terminals to distinct inputs. Current flows from <code>p</code> to <code>n</code>, so a current-source pair shares its <code>p</code> reference and injects into distinct <code>n</code> inputs. The differential run drives the selected positive and negative sides at +0.5 and −0.5. The common-mode run drives both at +1, in volts or amperes according to the selected excitation.</p>
+          <p><strong>Differential mode</strong> reports the output voltage difference for differential drive. <strong>Common mode</strong> reports the average output voltage for common drive. <strong>CMRR</strong> instead compares the output voltage difference for both drives as an exact ratio in decibels. Zero common-to-differential gain gives ideal infinite rejection, or an undefined ratio if both gains are zero. The editor matches unspecified transistor parameters on electrically corresponding branches and flags detected mismatches.</p>
+          <p>Choose <strong>Loop</strong> and select an in-series current probe. A differential current probe inserts both channels together and lets you select differential or common excitation. The loop test uses two independent small-signal excitations at the probe ports while retaining the surrounding circuit and turning off independent AC drives. Read the return ratio with the characteristic equation <code>1 + T = 0</code>.</p>
+          <p>Expand <strong>Frequency sweep</strong> and enable it before computing <strong>T(s)</strong>. Set start and stop frequencies in Hz and optionally change the number of logarithmically spaced points. For each symbolic parameter in the result, enter its numeric value in SI units, one assignment per line such as <code>RL=10k</code> or <code>CL=1n</code>. The crossing table lists 0 dB crossings with phase margins and negative-real-axis crossings with gain margins. The panel reports missing parameters, and identifies ranges with zero or multiple crossings. A plotted Bode diagram is planned.</p>
+          <p>Symbolic analysis reserves <code>E</code>, <code>e</code>, <code>pi</code>, <code>i</code>, <code>Infinity</code> and <code>NaN</code>. Rename an affected component parameter, for example from <code>E</code> to <code>E1</code>.</p>
+          <p>For analysis, a three-terminal MOSFET has its bulk tied to its source. For SPICE and Spectre output, the implicit bulk goes to ground for NMOS and VDD for PMOS. Four-terminal devices use the connected bulk in both cases.</p>
+        </section>
+        <section>
           <h2>Save and reopen a schematic</h2>
           <p>Workspace tabs are saved in this browser. Use the tab strip to import or paste schematic JSON into a new tab. Export JSON to keep an editable backup or export SVG or PNG to share an image.</p>
         </section>
         <section>
           <h2>Work with an AI Agent</h2>
-          <p>In the editor, choose <strong>AI → Hand off to AI → Copy text</strong> and paste the prompt into a local Agent with terminal and process permissions. If the connector is not running, the prompt directs the Agent to download the versioned connector from this site, verify its published SHA-256, and start it directly with Node.js 22.13 or newer. No source checkout, <code>npm install</code>, or build is needed. A remote or isolated Agent cannot start a connector on your computer; in that case, run <code>npm run agent:connector</code> from the Schematic Editor source folder yourself. Allow local network access if the browser asks. Pairing uses a two-minute, single-use code. A paired session lasts up to two hours.</p>
+          <p>In the editor, choose <strong>AI → Hand off to AI → Copy text</strong> and paste the prompt into a local Agent with terminal and process permissions. If the connector is not running, the prompt directs the Agent to download the versioned connector from this site, verify its published SHA-256, and start it directly with Node.js 22.13 or newer. No source checkout, <code>npm install</code>, or build is needed. A remote or isolated Agent cannot start a connector on your computer; in that case, run <code>npm run agent:connector</code> from the Schematic Editor source folder yourself. Allow local network access if the browser asks. Pairing uses a 15-minute, single-use code. A paired session lasts up to two hours.</p>
           <p>The dialog's <strong>Current status</strong> line follows manual editing, pairing, connection, suspension, and offline states. When paired, the green bar shows <strong>AI connected</strong>. You can edit normally. AI transactions use the latest project revision and enter the same Undo history. <strong>Suspend</strong> pauses AI access. <strong>Disconnect</strong> and <strong>Reclaim editing</strong> both revoke the session. The connector only listens on this computer, and schematic data is not uploaded to the website server.</p>
         </section>
         <section>
@@ -67,7 +79,7 @@
         </section>
         <section>
           <h2>连接导线并命名网络</h2>
-          <p>按 <kbd>W</kbd>，点击引脚、导线或网格点开始绘制。预览会显示吸附点和预计路径。单击添加拐点，在终点双击或按 <kbd>Enter</kbd> 完成。按 <kbd>L</kbd> 打开网络标签窗口，输入并确认网络名。导线或连接点附近出现吸附标记时，点击放置标签。按 <kbd>Esc</kbd> 取消。</p>
+          <p>按 <kbd>W</kbd>，点击引脚、导线或网格点开始绘制。预览会显示吸附点和预计路径。单击空白网格添加拐点。终点吸附到引脚或已有导线时单击完成，悬空终点可双击或按 <kbd>Enter</kbd> 完成。选中单个元件后按 <kbd>Q</kbd>，可在弹窗中编辑属性。按 <kbd>L</kbd> 打开网络标签窗口，输入并确认网络名。导线或连接点附近出现吸附标记时，点击放置标签。按 <kbd>Esc</kbd> 取消。</p>
           <p>网络标签严格区分大小写。同一张原理图内，标签名称完全相同的导线会电气相连。将标签设为 <code>OUT&lt;7:0&gt;</code> 可定义总线。需要使用某一位时，另画一段导线并标成 <code>OUT&lt;3&gt;</code>。</p>
         </section>
         <section>
@@ -89,12 +101,24 @@
           <p>端口改名会保留连接。修改所在边或删除端口时，父图导线保留在原处，可在父图手动重接悬空线头。导出<strong>项目 JSON</strong>可保存全部子图。</p>
         </section>
         <section>
+          <h2>分析小信号电路</h2>
+          <p>点击工具栏的 <strong>H(s)</strong>。选择独立电压源或电流源作为激励，也可用两个网络施加测试电压。观测电压时选择正负网络，观测电流时选择支路或晶体管端子。支路电流以 <code>p→n</code> 为正，晶体管端子电流以流入器件为正。</p>
+          <p>展开<strong>小信号模型</strong>，按器件设置待分析工作点的小信号参数。数值留空时保留符号，可填 <code>2m</code>、<code>1p</code> 等工程数值。要表示器件匹配，给它们的对应参数填入同一符号。MOS 默认开启 <code>gm</code> 和 <code>ro</code>，其余项可分别启用。模型设置保存在当前浏览器的工作区中。</p>
+          <p>计算 <strong>H(s)</strong> 后可查看 DC 小信号增益和可确定的零极点，展开后可查看多项式。输入阻抗和输出阻抗分别计算。测量输出阻抗前，请选择输出端口的正负网络。点击<strong>停止</strong>可中断求解。</p>
+          <p>选择<strong>差分</strong>并设置两个输出网。输入可选两个网络、两个独立电压源或两个独立电流源。两个电压源的 <code>n</code> 端接同一参考网，<code>p</code> 端接不同的输入网。电流以 <code>p→n</code> 为正，因此两个电流源的 <code>p</code> 端接同一参考网，<code>n</code> 端接不同的输入网。差模求解分别施加 +0.5 和 −0.5，共模求解两侧均施加 +1，单位随激励为 V 或 A。</p>
+          <p><strong>差模</strong>结果是差模激励下的输出电压差，<strong>共模</strong>结果是共模激励下的输出电压平均值。<strong>CMRR</strong> 使用两种激励各自的输出电压差，显示精确比值的分贝表达式。共模激励的差分输出为零时显示理想无限抑制，两种激励的差分输出都为零时显示未定义。编辑器会按电气对应关系匹配未指定的小信号参数，并提示发现的失配。</p>
+          <p>选择<strong>环路</strong>并选中串联在环路中的电流探针。使用差分电流探针时可选择差模或共模。求解保留探针周围的电路并将独立信号源交流置零，采用 <code>1 + T = 0</code> 的回返比约定。</p>
+          <p>展开<strong>频率扫描</strong>并勾选启用。输入起止频率，可调整对数采样点数。每行按 <code>NAME=value</code> 输入一个符号参数的 SI 数值，例如 <code>RL=10k</code> 或 <code>CL=1n</code>。计算 <strong>T(s)</strong> 后，交越表列出 0 dB 交越及相位裕度，也列出负实轴相位交越及增益裕度。缺少参数、范围内无交越或存在多次交越时会有提示。波特图绘制留待后续实现。</p>
+          <p>符号分析保留 <code>E</code>、<code>e</code>、<code>pi</code>、<code>i</code>、<code>Infinity</code> 和 <code>NaN</code>。如器件参数名与之冲突，请改用其他名称，例如将 <code>E</code> 改为 <code>E1</code>。</p>
+          <p>三端 MOS 在分析时体源相连。生成 SPICE 或 Spectre 网表时，三端 NMOS 的体接地，三端 PMOS 的体接 VDD。四端 MOS 在两种场景中均使用实际的体端连线。</p>
+        </section>
+        <section>
           <h2>保存与重新打开图纸</h2>
           <p>工作区标签页保存在当前浏览器中。通过标签栏导入或粘贴电路 JSON，可在新标签页打开图纸。导出 JSON 可保留可编辑的备份，导出 SVG 或 PNG 可分享图像。</p>
         </section>
         <section>
           <h2>与 AI Agent 协作</h2>
-          <p>在编辑器选择 <strong>AI → 交给 AI 修改 → 复制文本</strong>，将提示词粘贴给具有终端和进程权限的本机 Agent。连接器未运行时，提示词会引导 Agent 从当前站点下载带版本号的连接器，核对公布的 SHA-256，再用 Node.js 22.13 或更高版本直接启动；无需下载源码、执行 <code>npm install</code> 或构建。远程或隔离环境中的 Agent 无法在你的电脑上启动连接器，此时需自行在 Schematic Editor 源码目录运行 <code>npm run agent:connector</code>。若浏览器询问，请允许本地网络访问。配对码两分钟内可以使用一次，配对成功后会话最长持续两小时。</p>
+          <p>在编辑器选择 <strong>AI → 交给 AI 修改 → 复制文本</strong>，将提示词粘贴给具有终端和进程权限的本机 Agent。连接器未运行时，提示词会引导 Agent 从当前站点下载带版本号的连接器，核对公布的 SHA-256，再用 Node.js 22.13 或更高版本直接启动；无需下载源码、执行 <code>npm install</code> 或构建。远程或隔离环境中的 Agent 无法在你的电脑上启动连接器，此时需自行在 Schematic Editor 源码目录运行 <code>npm run agent:connector</code>。若浏览器询问，请允许本地网络访问。配对码15 分钟内可以使用一次，配对成功后会话最长持续两小时。</p>
           <p>弹窗中的<strong>当前状态</strong>会随人工编辑、等待配对、已连接、暂停和离线状态更新。配对后，顶部绿条显示<strong>AI 已连接</strong>，仍可正常手工编辑。AI 事务按最新项目修订号提交，与手工操作使用同一个撤销历史。<strong>暂停连接</strong>会暂停 AI 访问。<strong>取消连接</strong>和<strong>收回编辑权</strong>都会撤销会话。连接器只监听本机，图纸不会上传到网站服务器。</p>
         </section>
         <section>

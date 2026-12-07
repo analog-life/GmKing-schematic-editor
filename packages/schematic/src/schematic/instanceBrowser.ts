@@ -174,8 +174,14 @@ export class InstanceBrowser {
       const item = button?.dataset.cellItem as InstancePaletteItem | undefined;
       if (!item) return;
       const index = this.filteredCells().indexOf(item);
-      if (index >= 0) this.cellIndex = index;
-      this.renderCells();
+      if (index < 0) return;
+      this.cellIndex = index;
+      for (const option of cellList.querySelectorAll<HTMLElement>("[data-cell-item]")) {
+        option.classList.toggle("is-active", option === button);
+        option.setAttribute("aria-selected", String(option === button));
+      }
+      button?.focus({ preventScroll: true });
+      this.renderSymbol(item);
     }, { signal });
     cellList.addEventListener("dblclick", (event) => {
       if ((event.target as HTMLElement | null)?.closest("[data-cell-item]")) this.pick();
@@ -243,6 +249,11 @@ export class InstanceBrowser {
       return;
     }
     const target = event.target as HTMLElement | null;
+    if (event.key === "Enter" && target?.closest("[data-cell-item]")) {
+      event.preventDefault();
+      this.pick();
+      return;
+    }
     if (target === this.libraryInput) {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();

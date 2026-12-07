@@ -69,8 +69,8 @@ const EXPECTED_ANALYSIS_MODELS: Readonly<Record<ComponentType, AnalysisModel>> =
   voltageSource: "voltageSource",
   currentSource: "currentSource",
   battery: "voltageSource",
-  iprobe: "annotation",
-  diffProbe: "annotation",
+  iprobe: "currentProbe",
+  diffIProbe: "differentialCurrentProbe",
   plus: "annotation",
   multiply: "annotation",
   adc: "annotation",
@@ -139,27 +139,22 @@ describe("schematic catalog contracts", () => {
     const impedance = getComponentDef("impedance");
     const battery = getComponentDef("battery");
     const iprobe = getComponentDef("iprobe");
-    const diffProbe = getComponentDef("diffProbe");
     expect(capacitor.size).toEqual(resistor.size);
     expect(inductor.size).toEqual(resistor.size);
     expect(impedance.size).toEqual(resistor.size);
     expect(battery.size).toEqual(resistor.size);
     expect(iprobe.size).toEqual(resistor.size);
-    expect(diffProbe.size).toEqual(resistor.size);
     expect(capacitor.pins.map((pin) => ({ x: pin.x, y: pin.y }))).toEqual(resistor.pins.map((pin) => ({ x: pin.x, y: pin.y })));
     expect(inductor.pins.map((pin) => ({ x: pin.x, y: pin.y }))).toEqual(resistor.pins.map((pin) => ({ x: pin.x, y: pin.y })));
     expect(impedance.pins.map((pin) => ({ x: pin.x, y: pin.y }))).toEqual(resistor.pins.map((pin) => ({ x: pin.x, y: pin.y })));
     expect(battery.pins.map((pin) => ({ x: pin.x, y: pin.y }))).toEqual(resistor.pins.map((pin) => ({ x: pin.x, y: pin.y })));
     expect(iprobe.pins.map((pin) => ({ x: pin.x, y: pin.y }))).toEqual(resistor.pins.map((pin) => ({ x: pin.x, y: pin.y })));
-    expect(diffProbe.pins.map((pin) => ({ x: pin.x, y: pin.y }))).toEqual(resistor.pins.map((pin) => ({ x: pin.x, y: pin.y })));
     expect(analysisModel("impedance")).toBe("impedance");
     expect(impedance.valuePrefix).toBe("Z");
     expect(analysisModel("battery")).toBe("voltageSource");
     expect(battery.valuePrefix).toBe("V");
-    expect(analysisModel("iprobe")).toBe("annotation");
+    expect(analysisModel("iprobe")).toBe("currentProbe");
     expect(iprobe.valuePrefix).toBe("IP");
-    expect(analysisModel("diffProbe")).toBe("annotation");
-    expect(diffProbe.valuePrefix).toBe("VP");
   });
 
   it("declares editable scalar values and units independently from reference prefixes", () => {
@@ -214,7 +209,7 @@ describe("schematic catalog contracts", () => {
       "gnd",
       "diode",
       "iprobe",
-      "diffProbe",
+      "diffIProbe",
       "plus",
       "multiply",
       "filter",

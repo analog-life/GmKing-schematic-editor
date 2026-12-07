@@ -2,7 +2,10 @@ import { fixtureDocument } from "../support/fixtureDocument";
 import { describe, expect, it } from "vitest";
 import { analyzeSchematic } from "../../../src/schematic/analysis/analysis";
 import { getComponentDef } from "../../../src/schematic/catalog";
-import type { ComponentType, SchematicDocument } from "../../../src/schematic/types";
+import { componentPinPoint } from "../../../src/schematic/netlist";
+import { buildStructuralNetlist, printNetlist } from "../../../src/schematic/netlist/index";
+import type { ComponentInstance, ComponentType, SchematicDocument } from "../../../src/schematic/types";
+import { fixtureWire } from "../support/fixtures";
 import { slowIt } from "../../support/slowTest";
 import {
   component,
@@ -330,7 +333,7 @@ describe("symbolic MNA", () => {
     expectEquivalentBySamples(differential.outputImpedanceExpression ?? "", "RL");
   });
 
-  it("blocks MOSFET s-domain analysis for now", () => {
+  it("reports floating MOS terminals", () => {
     const doc: SchematicDocument = fixtureDocument({
 
       junctionAppearances: [],
@@ -342,10 +345,10 @@ describe("symbolic MNA", () => {
     });
     const result = analyzeSchematic(doc, { inputP: "n1", inputN: "0", outputP: "n1", outputN: "0" });
     expect(result.ok).toBe(false);
-    expect(result.diagnostics.join(" ")).toContain("MOSFET");
+    expect(result.diagnostics.join(" ")).toMatch(/M1\..*small-signal terminal is floating/);
   });
 
-  it("blocks BJT s-domain analysis with a specific diagnostic", () => {
+  it("reports floating BJT terminals", () => {
     const doc: SchematicDocument = fixtureDocument({
        junctionAppearances: [], netLabels: [], notes: [],
       junctions: [], wires: [],
@@ -353,7 +356,7 @@ describe("symbolic MNA", () => {
     });
     const result = analyzeSchematic(doc, { inputP: "n1", inputN: "0", outputP: "n1", outputN: "0" });
     expect(result.ok).toBe(false);
-    expect(result.diagnostics.join(" ")).toContain("BJT small-signal");
+    expect(result.diagnostics.join(" ")).toMatch(/Q1\..*small-signal terminal is floating/);
   });
 
   it("solves a source-free third-order passive RC low-pass network and matches manual formulas", () => {
@@ -431,4 +434,199 @@ describe("symbolic MNA", () => {
     expect(result.inputImpedanceExpression).toContain("s");
     expect(result.outputImpedanceExpression).toContain("s");
   }, 60000);
+});
+
+
+function connectedDocument(entries: Array<[ComponentInstance, Record<string, string>]>) {
+  const terminals = entries.flatMap(([device, pins]) => Object.entries(pins).map(([pin, net]) => {
+    const start = componentPinPoint(device, pin);
+    const point = { ...start, x: start.x + 20 };
+    const wireId = device.id + "-" + pin;
+    return { wire: fixtureWire(wireId, [start, point]), label: { id: wireId + "-label", name: net, attachment: { wireId, point } } };
+  }));
+  return fixtureDocument({
+    components: entries.map(([device]) => device),
+    wires: terminals.map(({ wire }) => wire),
+    netLabels: terminals.map(({ label }) => label)
+  });
+}
+
+const defaultPorts = { inputP: "IN", inputN: "0", outputP: "OUT", outputN: "0" };
+
+describe("small-signal transfer and measurements", () => {
+  it("excites the chosen source and zeroes all other independent sources", () => {
+    const v = component("voltageSource", "V1", 200, 200);
+    const i = component("currentSource", "I1", 400, 200);
+    const r = component("resistor", "R1", 600, 200);
+    r.values.main = "1k";
+    const doc = connectedDocument([[v, { p: "IN", n: "0" }], [i, { p: "OUT", n: "0" }], [r, { p: "IN", n: "OUT" }]]);
+    const vGain = analyzeSchematic(doc, { ...defaultPorts, sourceId: v.id }, "transfer");
+    expect(vGain).toMatchObject({ ok: true, transferExpression: "1", transferUnit: "V/V" });
+    const z = analyzeSchematic(doc, { ...defaultPorts, sourceId: i.id }, "transfer");
+    expect(z).toMatchObject({ ok: true, transferExpression: "-1000", transferUnit: "V/A" });
+    const iGain = analyzeSchematic(doc, { ...defaultPorts, sourceId: i.id, currentOutput: JSON.stringify([r.id]) }, "transfer");
+    expect(iGain).toMatchObject({ ok: true, transferExpression: "1", transferUnit: "A/A" });
+    const g = analyzeSchematic(doc, { ...defaultPorts, sourceId: v.id, currentOutput: JSON.stringify([v.id]) }, "transfer");
+    expect(g).toMatchObject({ ok: true, transferExpression: "0", transferUnit: "A/V" });
+  });
+
+  it("reports an ideal voltage source short and allows zero differential measurements", () => {
+    const source = component("voltageSource", "V1", 200, 200);
+    const short = connectedDocument([[source, { p: "0", n: "0" }]]);
+    expect(analyzeSchematic(short, { ...defaultPorts, sourceId: source.id, outputP: "0" }, "transfer"))
+      .toMatchObject({ ok: false, diagnostics: [expect.stringContaining("shorted")], targets: [source.id] });
+    const doc = connectedDocument([[source, { p: "IN", n: "0" }]]);
+    expect(analyzeSchematic(doc, { ...defaultPorts, sourceId: source.id, outputP: "0" }, "transfer"))
+      .toMatchObject({ ok: true, transferExpression: "0", transferSummary: { dcTex: "0" } });
+  });
+
+  it.each(["nmos", "pmos", "npn", "pnp"] as const)("computes low-frequency gain for %s using the stable pin roles", type => {
+    const active = component(type, "Q1", 200, 200);
+    const load = component("resistor", "R1", 400, 200);
+    load.values.main = "1k";
+    const mos = type === "nmos" || type === "pmos";
+    const pins: Record<string, string> = mos ? { d: "OUT", g: "IN", s: "0" } : { c: "OUT", b: "IN", e: "0" };
+    const doc = connectedDocument([[active, pins], [load, { p: "OUT", n: "0" }]]);
+    const result = analyzeSchematic(doc, { ...defaultPorts, smallSignal: { Q1: { gm: "2m", ro: "1k" } } }, "transfer");
+    expect(result, result.diagnostics.join("\n")).toMatchObject({ ok: true, transferExpression: "-1", transferSummary: { dcTex: "-1" } });
+  });
+
+  it("finds the common-source RHP zero from Cgd and preserves the DC gain", () => {
+    const mos = component("nmos", "M1", 200, 200);
+    const r = component("resistor", "R1", 400, 200);
+    const c = component("capacitor", "C1", 600, 200);
+    r.values.main = "1k";
+    c.values.main = "2p";
+    const doc = connectedDocument([[mos, { d: "OUT", g: "IN", s: "0" }], [r, { p: "OUT", n: "0" }], [c, { p: "OUT", n: "0" }]]);
+    const symbolicDoc = connectedDocument([[mos, { d: "OUT", g: "IN", s: "0" }],
+      [{ ...r, values: { ...r.values, main: "RL" } }, { p: "OUT", n: "0" }],
+      [{ ...c, values: { ...c.values, main: "CL" } }, { p: "OUT", n: "0" }]]);
+    const symbolic = analyzeSchematic(symbolicDoc, { ...defaultPorts, smallSignal: { M1: { Cgd: "" } } }, "transfer");
+    expect(symbolic.transferSummary?.numerator.rootsTex?.[0]).toContain("C_{gd,M1}");
+    expect(symbolic.transferSummary?.dcTex).toContain("r_{o,M1}");
+    const base = { gm: "2m", ro: "1k" };
+    const options = { ...defaultPorts, smallSignal: { M1: { ...base, Cgd: "1p" } } };
+    const result = analyzeSchematic(doc, options, "transfer");
+    expect(result.ok, result.diagnostics.join("\n")).toBe(true);
+    expect(result.transferSummary?.dcTex, JSON.stringify(result)).toBe("-1");
+    expect(result.transferSummary?.numerator.numericRoots?.[0].real).toBeCloseTo(2e9, -2);
+    expect(result.transferSummary?.denominator.numericRoots?.[0].real).toBeCloseTo(-2e-3 / 3e-12, -2);
+    const withoutCgd = analyzeSchematic(doc, { ...options, smallSignal: { M1: base } }, "transfer");
+    expect(withoutCgd.transferSummary?.numerator.numericRoots).toEqual([]);
+  });
+
+  it("derives the CTLE poles directly and factors them exactly when output resistance is omitted", () => {
+    const m = component("nmos", "M1", 200, 200);
+    const r1 = component("resistor", "R1", 400, 200);
+    const r2 = component("resistor", "R2", 600, 200);
+    const c1 = component("capacitor", "C1", 800, 200);
+    const cl = component("capacitor", "C2", 1000, 200);
+    const source = component("voltageSource", "V1", 1200, 200);
+    const vdd = component("vdd", "VDD1", 1400, 200);
+    const doc = connectedDocument([
+      [r1, { p: "VDD", n: "OUT" }], [m, { g: "IN", d: "OUT", s: "SRC" }],
+      [vdd, { vdd: "VDD" }], [r2, { p: "SRC", n: "0" }], [c1, { p: "SRC", n: "0" }],
+      [source, { p: "IN", n: "0" }], [cl, { p: "OUT", n: "0" }]
+    ]);
+    const selection = { ...defaultPorts, sourceId: source.id };
+    const ideal = analyzeSchematic(doc, { ...selection, smallSignal: { M1: { ro: "off" } } }, "transfer");
+    expect(ideal.transferSummary?.numerator.coefficients).toHaveLength(2);
+    expect(ideal.transferSummary?.denominator.coefficients).toHaveLength(3);
+    expect(ideal.transferSummary?.denominator.rootsTex).toEqual(expect.arrayContaining([
+      "-\\frac{1}{R_{1}\\,C_{2}}", expect.stringContaining("g_{m,M1}")
+    ]));
+    expectEquivalentBySamples(ideal.transferExpression!.replaceAll("gm_M1", "Gm1"),
+      "-R1*Gm1*(1+C1*R2*s)/((1+R1*C2*s)*(1+R2*Gm1+C1*R2*s))");
+    const finite = analyzeSchematic(doc, selection, "transfer");
+    expect(finite.transferSummary?.numerator.coefficients).toHaveLength(2);
+    expect(finite.transferSummary?.denominator.coefficients).toHaveLength(3);
+    expect(finite.transferSummary?.dcTex).toContain("r_{o,M1}");
+    expect(finite.transferSummary?.denominator.rootCoefficientsTex).toContain("r_{o,M1}");
+  });
+
+  it("finds one zero and two poles in a source-driven RC network with a shared series resistor", () => {
+    const r1 = component("resistor", "R1", 200, 200);
+    const r2 = component("resistor", "R2", 400, 200);
+    const c1 = component("capacitor", "C1", 600, 200);
+    const c2 = component("capacitor", "C2", 800, 200);
+    const r3 = component("resistor", "R3", 1000, 200);
+    const source = component("voltageSource", "V1", 1200, 200);
+    const entries: Array<[ComponentInstance, Record<string, string>]> = [
+      [r1, { p: "MID", n: "AUX" }], [r2, { p: "MID", n: "OUT" }], [c1, { p: "AUX", n: "0" }],
+      [c2, { p: "OUT", n: "0" }], [r3, { p: "MID", n: "IN" }], [source, { p: "IN", n: "0" }]
+    ];
+    const selection = { ...defaultPorts, sourceId: source.id };
+    const result = analyzeSchematic(connectedDocument(entries), selection, "transfer");
+    expect(result, result.diagnostics.join("\n")).toMatchObject({
+      ok: true,
+      transferSummary: { dcTex: "1", numerator: { coefficients: ["1", "C1*R1"] } }
+    });
+    expect(result.transferSummary?.denominator.coefficients).toHaveLength(3);
+    expectEquivalentBySamples(result.transferExpression!, "(1+s*R1*C1)/(1+s*(R1*C1+R2*C2+R3*(C1+C2))+s^2*C1*C2*(R1*R2+R1*R3+R2*R3))");
+
+    for (const [device, value] of [[r1, "1k"], [r2, "2k"], [r3, "1k"], [c1, "1u"], [c2, "1u"]] as const) {
+      device.values.main = value;
+    }
+    const numeric = analyzeSchematic(connectedDocument(entries), selection, "transfer");
+    const [zero] = numeric.transferSummary?.numerator.numericRoots ?? [];
+    const poles = numeric.transferSummary?.denominator.numericRoots?.map(root => root.real).sort((a, b) => a - b);
+    expect(zero?.real).toBeCloseTo(-1000);
+    expect(poles).toHaveLength(2);
+    expect(poles?.[0]).toBeCloseTo(-723.6068);
+    expect(poles?.[1]).toBeCloseTo(-276.3932);
+
+    r2.values.main = "1k";
+    const matched = analyzeSchematic(connectedDocument(entries), selection, "transfer");
+    expect(matched.transferSummary?.numerator.numericRoots).toEqual([]);
+    expect(matched.transferSummary?.denominator.numericRoots).toHaveLength(1);
+    expect(matched.transferSummary?.denominator.numericRoots?.[0].real).toBeCloseTo(-1000 / 3);
+  });
+
+  it("finds the DC limit and origin zero of a high-pass circuit, and the roots of a numeric RLC circuit", () => {
+    const c = component("capacitor", "C1", 200, 200);
+    const r = component("resistor", "R1", 400, 200);
+    c.values.main = "1u";
+    r.values.main = "1k";
+    const high = connectedDocument([[c, { p: "IN", n: "OUT" }], [r, { p: "OUT", n: "0" }]]);
+    expect(analyzeSchematic(high, defaultPorts, "transfer")).toMatchObject({
+      ok: true, transferSummary: { dcTex: "0", numerator: { numericRoots: [{ real: 0, imaginary: 0 }] } }
+    });
+    const l = component("inductor", "L1", 600, 200);
+    l.values.main = "1m";
+    r.values.main = "20";
+    const rlc = connectedDocument([[r, { p: "IN", n: "MID" }], [l, { p: "MID", n: "OUT" }], [c, { p: "OUT", n: "0" }]]);
+    const result = analyzeSchematic(rlc, defaultPorts, "transfer");
+    expect(result.transferSummary?.dcTex).toBe("1");
+    const poles = result.transferSummary?.denominator.numericRoots;
+    expect(poles, JSON.stringify(result)).toHaveLength(2);
+    for (const pole of poles!) {
+      expect(pole.real).toBeCloseTo(-10000, 3);
+      expect(Math.abs(pole.imaginary)).toBeCloseTo(30000, 3);
+    }
+  });
+
+  it("uses a real Bulk on four-pin MOS, while three-pin analysis ties Bulk to Source", () => {
+    const mos = component("nmos", "M1", 200, 200);
+    const r = component("resistor", "R1", 400, 200);
+    r.values.main = "1k";
+    const entriesFor = (pins: Record<string, string>): Array<[ComponentInstance, Record<string, string>]> =>
+      [[mos, pins], [r, { p: "OUT", n: "0" }]];
+    const params = { ...defaultPorts, smallSignal: { M1: { gm: "1m", ro: "off", gmb: "1m" } } };
+    const three = connectedDocument(entriesFor({ d: "0", g: "IN", s: "OUT" }));
+    expect(analyzeSchematic(three, params, "transfer")).toMatchObject({ ok: true, transferExpression: "1/2" });
+    mos.variantId = "4pin-bulk";
+    const four = connectedDocument(entriesFor({ d: "0", g: "IN", s: "OUT", b: "0" }));
+    expect(analyzeSchematic(four, params, "transfer")).toMatchObject({ ok: true, transferExpression: "1/3" });
+  });
+
+  it("uses ground / VDD for structural MOS netlists when sources are elsewhere", () => {
+    const n = component("nmos", "M1", 200, 200);
+    const p = component("pmos", "M2", 400, 200);
+    const doc = connectedDocument([[n, { d: "OUT", g: "IN", s: "NSRC" }], [p, { d: "OUT", g: "IN", s: "PSRC" }]]);
+    const design = buildStructuralNetlist(doc, { hierarchy: true, globalNets: ["0", "VDD"] });
+    expect(design.instances.map(item => item.nodes)).toEqual([["OUT", "IN", "NSRC", "0"], ["OUT", "IN", "PSRC", "VDD"]]);
+    expect(printNetlist(design, "spice")).toContain("XM2 OUT IN PSRC VDD");
+    expect(printNetlist(design, "spectre")).toContain("M2 (OUT IN PSRC VDD)");
+    expect(buildStructuralNetlist(doc).diagnostics).toContainEqual(expect.objectContaining({ componentId: "M2", code: "BULK_SUPPLY_MISSING" }));
+  });
 });

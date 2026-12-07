@@ -5,7 +5,7 @@ import type { NetlistDesign } from "./model";
 
 export function buildProjectNetlist(project: SchematicProject): NetlistDesign {
   const sheets = projectSheetOrder(project).map(sheet => {
-    const design = buildStructuralNetlist(documentFromContent(sheet.content), { hierarchy: true });
+    const design = buildStructuralNetlist(documentFromContent(sheet.content), { hierarchy: true, globalNets: project.globalNets });
     return { ...design, name: sheet.name, diagnostics: design.diagnostics.map(item => ({ ...item, sheetId: sheet.id })) };
   });
   return { name: project.name, sheets, globalNets: [...project.globalNets],

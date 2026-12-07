@@ -14,6 +14,7 @@ import {
   DEFAULT_MOS_VIEW_SETTINGS,
   isMosComponentType,
   mosThickGate,
+  mosViewForPins,
   parseMosViewVariantId
 } from "./mosViewModel";
 import {
@@ -320,15 +321,13 @@ function buildComponentInput(
 
   if (components.every((component) => isMosComponentType(component.type))) {
     input.mosThickGate = aggregateValues(components.map(mosThickGate));
-    const settings = components.map((component, index) =>
+    const settings = components.map((component, index) => mosViewForPins(
       parseMosViewVariantId(component.variantId ?? definitions[index].defaultVariantId)
       ?? { ...DEFAULT_MOS_VIEW_SETTINGS }
-    );
+    ));
     input.mosView = {
       pins: aggregateValues(settings.map((setting) => setting.pins)),
-      gateStyle: aggregateValues(settings.map((setting) => setting.gateStyle)),
-      arrow: aggregateValues(settings.map((setting) => setting.arrow)),
-      noneAllowed: settings.every((setting) => setting.gateStyle)
+      arrow: aggregateValues(settings.map((setting) => setting.arrow))
     };
   } else {
     const variantGroups = components.map((component) => getComponentVariants(component.type));

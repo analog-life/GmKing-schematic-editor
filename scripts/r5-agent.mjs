@@ -139,12 +139,22 @@ try {
   await waitFor(page, () => document.querySelector("[data-agent-banner]").hidden, "Agent disconnect did not release editing");
   await clickSelector(page, "[data-agent-close]");
 
+  const validAfterFourteenMinutes = await beginPairing();
+  await evaluate(page, () => {
+    const now = Date.now.bind(Date);
+    window.advanceAgentClock = offset => { Date.now = () => now() + offset; };
+    window.advanceAgentClock(14 * 60_000);
+  });
+  const latePair = await rpc({ method: "pair", code: validAfterFourteenMinutes.code });
+  assert(latePair.ok, "The pairing code must still work after 14 minutes");
+  assert((await rpc({ method: "disconnect", token: latePair.token })).disconnected);
+  await clickSelector(page, "[data-agent-close]");
   const expired = await beginPairing();
   await evaluate(page, () => {
     const now = Date.now.bind(Date);
     window.advanceAgentClock = offset => { Date.now = () => now() + offset; };
-    window.advanceAgentClock(121_000);
   });
+  await evaluate(page, () => window.advanceAgentClock(901_000));
   await waitFor(page, () => document.querySelector("[data-agent-banner]").hidden, "Pairing code did not expire");
   assert(["PAGE_OFFLINE", "SESSION_EXPIRED", "SESSION_CLOSED"].includes((await rpc({ method: "pair", code: expired.code })).code));
   await clickSelector(page, "[data-agent-close]");
@@ -154,9 +164,9 @@ try {
   const lifetime = 2 * 60 * 60_000;
   const remaining = expiringPair.expiresAt - await evaluate(page, () => Date.now());
   assert(remaining <= lifetime && remaining > lifetime - 5000, "Session must have a two-hour lifetime");
-  await evaluate(page, duration => window.advanceAgentClock(121_000 + duration - 60_000), lifetime);
+  await evaluate(page, duration => window.advanceAgentClock(901_000 + duration - 60_000), lifetime);
   assert((await rpc({ method: "snapshot", token: expiringPair.token })).ok, "Session expired before two hours");
-  await evaluate(page, duration => window.advanceAgentClock(121_000 + duration + 5000), lifetime);
+  await evaluate(page, duration => window.advanceAgentClock(901_000 + duration + 5000), lifetime);
   await waitFor(page, () => document.querySelector("[data-agent-banner]").hidden, "Paired session did not expire");
   assert(["PAGE_OFFLINE", "SESSION_EXPIRED", "SESSION_CLOSED"].includes(
     (await rpc({ method: "snapshot", token: expiringPair.token })).code));

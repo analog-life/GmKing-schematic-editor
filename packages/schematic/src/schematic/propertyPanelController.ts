@@ -281,10 +281,8 @@ type PropertyPanelElements = {
   filterKindSelect: HTMLSelectElement;
   mosPinsRow: HTMLElement;
   mosPinsSegmented: HTMLElement;
-  mosGateStyleRow: HTMLElement;
-  mosGateStyleInput: HTMLInputElement;
   mosThickGateRow: HTMLElement;
-  mosThickGateInput: HTMLInputElement;
+  mosThickGateControl: HTMLElement;
   mosArrowRow: HTMLElement;
   mosArrowSegmented: HTMLElement;
   transistorCircleRow: HTMLElement;
@@ -499,10 +497,8 @@ export class SchematicPropertyPanelController {
     const filterKindSelect = this.root.querySelector<HTMLSelectElement>("[data-property-filter-kind]");
     const mosPinsRow = this.root.querySelector<HTMLElement>("[data-property-mos-pins-row]");
     const mosPinsSegmented = this.root.querySelector<HTMLElement>("[data-property-mos-pins-segmented]");
-    const mosGateStyleRow = this.root.querySelector<HTMLElement>("[data-property-mos-gate-style-row]");
-    const mosGateStyleInput = this.root.querySelector<HTMLInputElement>("[data-property-mos-gate-style]");
     const mosThickGateRow = this.root.querySelector<HTMLElement>("[data-property-mos-thick-gate-row]");
-    const mosThickGateInput = this.root.querySelector<HTMLInputElement>("[data-property-mos-thick-gate]");
+    const mosThickGateControl = this.root.querySelector<HTMLElement>("[data-property-mos-thick-gate]");
     const mosArrowRow = this.root.querySelector<HTMLElement>("[data-property-mos-arrow-row]");
     const mosArrowSegmented = this.root.querySelector<HTMLElement>("[data-property-mos-arrow-segmented]");
     const transistorCircleRow = this.root.querySelector<HTMLElement>("[data-property-transistor-circle-row]");
@@ -524,8 +520,8 @@ export class SchematicPropertyPanelController {
     const noteText = this.root.querySelector<HTMLTextAreaElement>("[data-property-note-text]");
     const noteSwatches = this.root.querySelectorAll<HTMLButtonElement>("[data-note-background-swatch]");
     const componentColorSwatches = this.root.querySelectorAll<HTMLButtonElement>("[data-component-color-swatch]");
-    if (!mosThickGateRow || !mosThickGateInput) return null;
-    if (!empty || !componentForm || !couplingForm || !couplingPair || !couplingExistingFields || !couplingCoefficientInput || !couplingLabelModeControl || !couplingShowLabelInput || !couplingShowArcInput || !couplingShowCoreInput || !couplingColorInput || !couplingCreateButton || !noteForm || !cellRow || !cellSelect || !refInput || !labelVisibilityInput || !componentColorRow || !componentColorInput || !gainPolarityRow || !gainPolarityControl || gainPolarityButtons.length !== 3 || !valueRow || !valueLabel || !valueInput || !valueUnit || !inductorFields || !inductorTapControl || !inductorDotControl || !inductorCouplingList || !inductorAddCouplingButton || !timeDomainRow || !timeDomainControl || timeDomainButtons.length !== 2 || !variantRow || !variantLabel || !variantSelect || !variantSegmented || !clockRow || !clockSelect || !clockSegmented || dffRows.length !== 5 || !filterKindRow || !filterKindSelect || !mosPinsRow || !mosPinsSegmented || !mosGateStyleRow || !mosGateStyleInput || !mosArrowRow || !mosArrowSegmented || !transistorCircleRow || !transistorCircleControl || transistorCircleButtons.length !== 2 || !pinVisibilityRow || !noteBackgroundRow || !noteBackgroundInput || !noteFontSizeRow || !noteFontSizeInput || !noteAnchor || !noteTextRow || !noteText) {
+    if (!mosThickGateRow || !mosThickGateControl) return null;
+    if (!empty || !componentForm || !couplingForm || !couplingPair || !couplingExistingFields || !couplingCoefficientInput || !couplingLabelModeControl || !couplingShowLabelInput || !couplingShowArcInput || !couplingShowCoreInput || !couplingColorInput || !couplingCreateButton || !noteForm || !cellRow || !cellSelect || !refInput || !labelVisibilityInput || !componentColorRow || !componentColorInput || !gainPolarityRow || !gainPolarityControl || gainPolarityButtons.length !== 3 || !valueRow || !valueLabel || !valueInput || !valueUnit || !inductorFields || !inductorTapControl || !inductorDotControl || !inductorCouplingList || !inductorAddCouplingButton || !timeDomainRow || !timeDomainControl || timeDomainButtons.length !== 2 || !variantRow || !variantLabel || !variantSelect || !variantSegmented || !clockRow || !clockSelect || !clockSegmented || dffRows.length !== 5 || !filterKindRow || !filterKindSelect || !mosPinsRow || !mosPinsSegmented || !mosArrowRow || !mosArrowSegmented || !transistorCircleRow || !transistorCircleControl || transistorCircleButtons.length !== 2 || !pinVisibilityRow || !noteBackgroundRow || !noteBackgroundInput || !noteFontSizeRow || !noteFontSizeInput || !noteAnchor || !noteTextRow || !noteText) {
       return null;
     }
     const refRow = refInput.closest<HTMLElement>(".property-row");
@@ -626,10 +622,8 @@ export class SchematicPropertyPanelController {
       filterKindSelect,
       mosPinsRow,
       mosPinsSegmented,
-      mosGateStyleRow,
-      mosGateStyleInput,
       mosThickGateRow,
-      mosThickGateInput,
+      mosThickGateControl,
       mosArrowRow,
       mosArrowSegmented,
       transistorCircleRow,
@@ -696,7 +690,6 @@ export class SchematicPropertyPanelController {
     });
     elements.filterKindRow.hidden = true;
     elements.mosPinsRow.hidden = true;
-    elements.mosGateStyleRow.hidden = true;
     elements.mosThickGateRow.hidden = true;
     elements.mosArrowRow.hidden = true;
     elements.transistorCircleRow.hidden = true;
@@ -732,9 +725,6 @@ export class SchematicPropertyPanelController {
     elements.mosPinsSegmented.replaceChildren();
     elements.mosArrowSegmented.replaceChildren();
     elements.pinVisibilityRow.replaceChildren();
-    elements.mosGateStyleInput.checked = false;
-    elements.mosThickGateInput.checked = false;
-    elements.mosThickGateInput.indeterminate = false;
     elements.transistorCircleControl.classList.remove("is-mixed");
     elements.transistorCircleControl.dataset.propertyMixed = "false";
     this.syncMixedAriaLabel(elements.transistorCircleControl, false);
@@ -1043,7 +1033,14 @@ export class SchematicPropertyPanelController {
     }
     if (component.mosView) this.syncMosView(elements, component.mosView);
     elements.mosThickGateRow.hidden = !component.mosThickGate;
-    if (component.mosThickGate) this.syncCheckboxAggregate(elements.mosThickGateInput, component.mosThickGate);
+    if (component.mosThickGate) {
+      this.syncSegmentedButtons(elements.mosThickGateControl, [
+        { value: "false", label: "Off" },
+        { value: "true", label: "On" }
+      ], aggregateIsUniform(component.mosThickGate)
+        ? { state: "uniform", value: String(component.mosThickGate.value) }
+        : { state: "mixed" }, "propertyMosThickGateValue");
+    }
     elements.transistorCircleRow.hidden = !component.transistorCircle;
     if (component.transistorCircle) {
       const mixed = component.transistorCircle.state === "mixed";
@@ -1324,7 +1321,6 @@ export class SchematicPropertyPanelController {
     settings: NonNullable<SchematicPropertyPanelComponentInput["mosView"]>
   ) {
     elements.mosPinsRow.hidden = false;
-    elements.mosGateStyleRow.hidden = false;
     elements.mosArrowRow.hidden = false;
     this.syncSegmentedButtons(
       elements.mosPinsSegmented,
@@ -1335,14 +1331,14 @@ export class SchematicPropertyPanelController {
       settings.pins,
       "propertyMosPinsValue"
     );
-    this.syncCheckboxAggregate(elements.mosGateStyleInput, settings.gateStyle);
+    const choices = [{ value: "current", label: "Source" }];
+    if (settings.pins.state === "uniform") {
+      if (settings.pins.value === "3pin") choices.unshift({ value: "none", label: "None" });
+      else choices.push({ value: "bulk", label: "Bulk" });
+    }
     this.syncSegmentedButtons(
       elements.mosArrowSegmented,
-      [
-        { value: "none", label: "None", disabled: !settings.noneAllowed },
-        { value: "current", label: "Source" },
-        { value: "bulk", label: "Bulk" }
-      ],
+      choices,
       settings.arrow,
       "propertyMosArrowValue"
     );
@@ -1692,8 +1688,6 @@ export class SchematicPropertyPanelController {
     const variantSelect = this.closestInRoot<HTMLSelectElement>(event, "[data-property-variant]");
     const clockSelect = this.closestInRoot<HTMLSelectElement>(event, "[data-property-clock]");
     const filterKindSelect = this.closestInRoot<HTMLSelectElement>(event, "[data-property-filter-kind]");
-    const mosGateStyleInput = this.closestInRoot<HTMLInputElement>(event, "[data-property-mos-gate-style]");
-    const mosThickGateInput = this.closestInRoot<HTMLInputElement>(event, "[data-property-mos-thick-gate]");
     const pinVisibilityInput = this.closestInRoot<HTMLInputElement>(event, "[data-property-pin-visibility-id]");
     const pinModeSelect = this.closestInRoot<HTMLSelectElement>(event, "[data-property-pin-mode-id]");
     const pinSymbolVisibilityInput = this.closestInRoot<HTMLInputElement>(event, "[data-property-pin-symbol-visibility-id]");
@@ -1744,8 +1738,6 @@ export class SchematicPropertyPanelController {
     if (filterKindSelect && isFilterKind(filterKindSelect.value)) {
       this.callbacks.onComponentFilterKindChange?.(filterKindSelect.value);
     }
-    if (mosGateStyleInput) this.changeMosView({ gateStyle: this.checkboxValue(mosGateStyleInput) });
-    if (mosThickGateInput) this.callbacks.onComponentMosThickGateChange?.(this.checkboxValue(mosThickGateInput));
     if (pinVisibilityInput) this.callbacks.onComponentPinVisibilityChange?.(
       pinVisibilityInput.dataset.propertyPinVisibilityId ?? "",
       this.checkboxValue(pinVisibilityInput)
@@ -1900,6 +1892,12 @@ export class SchematicPropertyPanelController {
       if (isFunctionBlockTimeDomain(timeDomain)) {
         this.callbacks.onComponentTimeDomainChange?.(timeDomain);
       }
+      return;
+    }
+    const thickGateButton = this.closestInRoot<HTMLButtonElement>(event, "[data-property-mos-thick-gate-value]");
+    if (thickGateButton && !thickGateButton.disabled) {
+      event.preventDefault();
+      this.callbacks.onComponentMosThickGateChange?.(thickGateButton.dataset.propertyMosThickGateValue === "true");
       return;
     }
     const transistorCircleButton = this.closestInRoot<HTMLButtonElement>(event, "[data-property-transistor-circle-value]");

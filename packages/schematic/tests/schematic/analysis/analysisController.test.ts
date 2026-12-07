@@ -52,6 +52,7 @@ class FakeElement {
   readonly listeners = new Map<string, Listener[]>();
   parent: FakeElement | null = null;
   value = "";
+  checked = false;
   disabled = false;
   hidden = false;
   private readonly attributes: Record<string, string> = {};
@@ -328,6 +329,36 @@ function datasetKey(attributeName: string) {
 }
 
 describe("SchematicAnalysisController", () => {
+  it("passes the sweep for a loop and handles disabled and invalid settings", async () => {
+    const run = vi.fn<SchematicAnalysisClient["run"]>(async () => successResult("loop"));
+    const { controller, fakeRoot, diagnostics } = createHarness({ client: { run } });
+    controller.setSelection({ inputP: "", inputN: "", outputP: "", outputN: "", mode: "loop", loopProbeId: "IP1" });
+    const enabled = fakeRoot.ownerDocument.createElement("input");
+    enabled.dataset.analysisSweepEnabled = "";
+    fakeRoot.appendChild(enabled);
+    const fields = new Map(Object.entries({ start: "100 Hz", stop: "1 MHz", points: "256", parameters: "RL=10k\nCL=1n" })
+      .map(([name, value]) => {
+        const field = fakeRoot.ownerDocument.createElement("input");
+        field.dataset.analysisSweepField = name;
+        field.value = value;
+        fakeRoot.appendChild(field);
+        return [name, field];
+      }));
+    enabled.checked = true;
+    await controller.compute("transfer");
+    expect(run).toHaveBeenLastCalledWith(expect.any(Number), expect.objectContaining({
+      probeLoop: expect.objectContaining({ probeId: "IP1" }),
+      sweep: { startHz: 100, stopHz: 1e6, points: 256, parameters: { RL: 1e4, CL: 1e-9 } }
+    }));
+    fields.get("stop")!.value = "50";
+    await controller.compute("transfer");
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(diagnosticTexts(diagnostics)).toEqual(["Choose a valid positive loop sweep range."]);
+    enabled.checked = false;
+    await controller.compute("transfer");
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(run.mock.calls[1][1]).not.toHaveProperty("sweep");
+  });
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -495,6 +526,25 @@ describe("SchematicAnalysisController", () => {
     expect(controller.hasActivePick()).toBe(false);
     expect(selectByField(fakeRoot, "outputN").classList.contains("is-picking")).toBe(false);
   });
+
+  it.each([["sourceId", "inputP", "inputN"], ["currentOutput", "outputP", "outputN"]] as const)(
+    "picks %s as a complete positive and negative voltage port",
+    (choice, positive, negative) => {
+      const { controller, fakeRoot, calls } = createHarness({
+        findVoltageNetAtPoint: (_document, point) => ({ net: point.x === 0 ? "IN" : "0", distance: 0 })
+      });
+      controller.beginPick(choice);
+      controller.pickNet({ x: 0, y: 0 });
+      expect(calls.statuses.at(-1)).toBe("Positive net: IN. Click the negative net.");
+      expect(controller.hasActivePick()).toBe(true);
+      expect(calls.persist).toBe(0);
+      controller.pickNet({ x: 100, y: 0 });
+      expect(selectByField(fakeRoot, positive).value).toBe("IN");
+      expect(selectByField(fakeRoot, negative).value).toBe("0");
+      expect(controller.hasActivePick()).toBe(false);
+      expect(calls.persist).toBe(1);
+    }
+  );
 
   it("runs analysis with busy/output updates and a cloned document payload", async () => {
     stubMathJax();

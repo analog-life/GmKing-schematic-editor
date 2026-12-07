@@ -188,6 +188,10 @@
   background: rgb(0 0 0 / 40%);
 }
 
+.schematic-component-properties {
+  width: min(460px, calc(100vw - 32px));
+}
+
 .schematic-dialog h2 {
   margin: 0 0 14px;
   font: 600 16px/1.4 var(--schematic-font-family);
@@ -762,6 +766,63 @@
   font-size: 0.92rem;
 }
 
+.net-pick-row select { min-width: 0; max-width: 100%; }
+
+.net-pick-row[hidden], .analysis-actions button[hidden] { display: none; }
+
+[data-analysis-mode]:not([data-analysis-mode="loop"]) [data-analysis-only="loop"],
+[data-analysis-mode]:not([data-analysis-mode="normal"]) [data-analysis-only="normal"],
+[data-analysis-mode]:not([data-analysis-mode="differential"]) [data-analysis-only="differential"],
+[data-analysis-mode="differential"][data-differential-source-input] [data-differential-test-input],
+[data-analysis-mode]:not([data-analysis-mode="normal"]) .analysis-actions :is([data-analysis="zin"], [data-analysis="zout"]),
+[data-analysis-mode="loop"] .net-pick-row:has([data-net-select]) { display: none; }
+
+.analysis-mode-control { width: 100%; }
+.analysis-mode-control button { flex: 1; }
+[data-analysis-summary] section + section {
+  border-top: 1px solid var(--schematic-border, currentColor);
+  margin-top: 0.75rem;
+}
+
+.analysis-panel [data-analysis-model-parameters] label {
+  display: grid;
+  grid-template-columns: auto max-content minmax(0, 1fr);
+  align-items: center;
+  margin-block: 4px;
+}
+
+.analysis-panel [data-analysis-model-parameters] input { min-width: 0; }
+
+.analysis-panel [data-analysis-summary] output { display: block; }
+
+.analysis-sweep-controls > label,
+.analysis-sweep-controls > textarea,
+.analysis-sweep-controls > p { display: block; }
+
+.analysis-sweep-controls > textarea { width: 100%; min-height: 3.5em; }
+
+.analysis-sweep-controls .net-pick-row {
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+
+.analysis-sweep-controls .net-pick-row input { min-width: 0; }
+
+[data-analysis-loop-sweep-result] table {
+  width: 100%;
+  border-collapse: collapse;
+  overflow-wrap: anywhere;
+}
+
+[data-analysis-loop-sweep-result] :is(th, td) {
+  padding: 4px;
+  text-align: start;
+  border-bottom: 1px solid var(--schematic-ui-line);
+}
+
+.analysis-panel [data-analysis-summary] h4 { margin-block: 8px 4px; }
+
+.analysis-panel [data-analysis-transfer-label] { overflow-wrap: anywhere; }
+
 .net-pick-row .is-picking {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
@@ -821,14 +882,22 @@
 
 .analysis-results {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
 .analysis-results output {
+  min-width: 0;
+  max-width: 100%;
   min-height: 56px;
   border: 1px solid #e2e2de;
   padding: 8px;
   overflow: auto;
+}
+
+/* Keep the beginning of long formulas visible inside their own scroll area. */
+.analysis-results output mjx-container[display="true"] {
+  text-align: start;
 }
 
 .schematic-panel-backdrop {
@@ -910,6 +979,13 @@
   visibility: visible;
   pointer-events: auto;
   transform: translateX(0);
+}
+
+.schematic-shell.is-layout-narrow.is-analysis-picking > .analysis-panel,
+.schematic-shell.is-layout-narrow.is-analysis-picking > .schematic-panel-backdrop {
+  visibility: hidden;
+  pointer-events: none;
+  transition: none;
 }
 
 @media (max-width: 540px) {
@@ -1316,6 +1392,10 @@
 
 .property-mos-params[hidden] {
   display: none;
+}
+
+.schematic-editor-root [data-property-mos-pins-row] {
+  padding-top: 8px;
 }
 
 .property-device-model {
@@ -1887,6 +1967,10 @@
 
 .right-dock-panel[hidden] {
   display: none;
+}
+
+.right-dock-panel[data-right-panel="analysis"] {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .hierarchy-body,

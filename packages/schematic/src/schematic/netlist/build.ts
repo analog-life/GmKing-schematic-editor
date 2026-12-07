@@ -41,7 +41,7 @@ const SUPPORTED_TYPES = new Set<ComponentType>([
   ...SOURCE_TYPES,
   ...MOS_TYPES,
   ...BJT_TYPES,
-  "iprobe"
+  "iprobe", "diffIProbe"
 ]);
 
 const REF_PREFIX: Partial<Record<ComponentType, string>> = {
@@ -282,7 +282,7 @@ export function buildStructuralNetlist(
       && !SOURCE_TYPES.has(instance.type)
       && !MOS_TYPES.has(instance.type)
       && !BJT_TYPES.has(instance.type)
-      && instance.type !== "iprobe") {
+      && instance.type !== "iprobe" && instance.type !== "diffIProbe") {
       continue;
     }
 
@@ -351,14 +351,17 @@ export function buildStructuralNetlist(
       continue;
     }
 
-    if (instance.type === "iprobe") {
-      instances.push({
+    if (instance.type === "iprobe" || instance.type === "diffIProbe") {
+      const ref = instance.ref.toUpperCase().startsWith("V") ? instance.ref : `V${instance.ref}`;
+      const channels = instance.type === "iprobe" ? [["", "p", "n"]]
+        : [["_P", "pPlus", "nPlus"], ["_N", "pMinus", "nMinus"]];
+      for (const [suffix, p, n] of channels) instances.push({
         componentId: instance.id,
-        ref: instance.ref.toUpperCase().startsWith("V") ? instance.ref : `V${instance.ref}`,
+        ref: ref + suffix,
         master: "vsource",
         type: "iprobe",
         kind: "probe",
-        nodes: [pinNet("p"), pinNet("n")],
+        nodes: [pinNet(p), pinNet(n)],
         params: { dc: "0" }
       });
       continue;
@@ -370,11 +373,15 @@ export function buildStructuralNetlist(
       const bulkPinExists = entry.def.pins.some(pin => pin.id === "b");
       let bulk: string;
       if (!bulkPinExists) {
-        bulk = net("s");
+        bulk = mosType === "nmos" ? (options.hierarchy && portInfo.ports.includes("GND") ? "GND" : canonical("0")) : "VDD";
+        if (mosType === "pmos" && !(options.hierarchy && portInfo.ports.includes("VDD"))
+          && !options.globalNets?.includes("VDD") && !resolution.nets.has("VDD")) {
+          report("BULK_SUPPLY_MISSING", "error", `${instance.ref} needs a VDD network for its implicit bulk connection.`, instance.id, "b", bulk);
+        }
         report(
           "BULK_DEFAULTED",
           "warning",
-          `${instance.ref} has no bulk pin; bulk follows source ${bulk}.`,
+          `${instance.ref} has no bulk pin; bulk connects to ${bulk}.`,
           instance.id,
           "b",
           bulk

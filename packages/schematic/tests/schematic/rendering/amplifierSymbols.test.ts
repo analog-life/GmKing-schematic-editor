@@ -30,9 +30,6 @@ import {
   differentialAmpLeadSymbol,
   differentialOtaBodySymbol,
   differentialOtaLeadSymbol,
-  diffProbeFrameSymbol,
-  diffProbeStrokeWidth,
-  diffProbeSymbol,
   singleInputAmplifierBodySymbol,
   singleInputAmplifierLeadSymbol,
   impedanceBoxStrokeWidth,
@@ -539,31 +536,6 @@ describe("schematic amplifier symbols", () => {
     expect(iprobeCell.attr("symbolAccent/strokeWidth")).toBe(2 * a);
   });
 
-  it("renders a differential voltage probe with plus and minus measurement terminals", () => {
-    const probe = getComponentDef("diffProbe");
-    const a = SYMBOL_STROKE_WIDTH;
-    const cx = probe.size.width / 2;
-    const cy = probe.size.height / 2;
-    const left = cx - 9 * a;
-    const right = cx + 9 * a;
-    const top = cy - 6 * a;
-    const bottom = cy + 6 * a;
-    const probeCell = makeComponentCell(component("diffProbe", "VP1", 100, 120));
-
-    expect(diffProbeSymbol(probe.size.width, probe.size.height)).toBe([
-      `M 10 ${cy} L ${left} ${cy}`,
-      `M ${right} ${cy} L 90 ${cy}`,
-      polarityMark("plus", cx - 4 * a, cy, 3 * a),
-      polarityMark("minus", cx + 4 * a, cy, 3 * a)
-    ].join(" "));
-    expect(diffProbeFrameSymbol(probe.size.width, probe.size.height)).toBe(
-      `M ${left} ${top} L ${right} ${top} L ${right} ${bottom} L ${left} ${bottom} Z`
-    );
-    expect(diffProbeStrokeWidth()).toBe(2 * a);
-    expect(probeCell.attr("symbolBody/d")).toBe(diffProbeSymbol(probe.size.width, probe.size.height));
-    expect(probeCell.attr("symbolAccent/d")).toBe(diffProbeFrameSymbol(probe.size.width, probe.size.height));
-    expect(resolveComponentAnalysisModel(component("diffProbe", "VP2", 0, 0))).toBe("annotation");
-  });
 
   it("renders impedance as a 2a rectangle with 19a by 6a internal dimensions", () => {
     const impedance = getComponentDef("impedance");

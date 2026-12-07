@@ -447,7 +447,14 @@ function componentProperties<T extends object>(el: UiBuilder<T>["el"]) {
       el("span", {}, message("ui.filter", "Filter")),
       el("select", { "aria-label": message("ui.filterKind", "Filter kind"), "data-property-filter-kind": true })
     ),
-    el("div", { class: "property-row", "data-property-mos-pins-row": true, hidden: true },
+    deviceModelRow(el, "transistor"),
+    el("div", { class: "property-mos-params", "data-property-mos-params": true, hidden: true },
+      mosParamRow(el, "w", "W", "1u"),
+      mosParamRow(el, "l", "L", "0.15u"),
+      mosParamRow(el, "m", "M", "1"),
+      mosParamRow(el, "nf", "NF", "1")
+    ),
+    el("div", { class: "property-row property-divider", "data-property-mos-pins-row": true, hidden: true },
       el("span", {}, message("ui.pins", "Pins")),
       el("div", { class: "property-choice-control" },
         el("div", {
@@ -458,26 +465,18 @@ function componentProperties<T extends object>(el: UiBuilder<T>["el"]) {
         })
       )
     ),
-    deviceModelRow(el, "transistor"),
-    el("div", { class: "property-mos-params", "data-property-mos-params": true, hidden: true },
-      mosParamRow(el, "w", "W", "1u"),
-      mosParamRow(el, "l", "L", "0.15u"),
-      mosParamRow(el, "m", "M", "1"),
-      mosParamRow(el, "nf", "NF", "1")
-    ),
-    el("label", { class: "property-row", "data-property-mos-gate-style-row": true, hidden: true },
-      el("span", {}, message("ui.gateStyle", "Gate style")),
-      el("input", { class: "property-toggle", type: "checkbox", "aria-label": message("ui.gateStyle", "Gate style"), "data-property-mos-gate-style": true })
-    ),
-    el("label", { class: "property-row", "data-property-mos-thick-gate-row": true, hidden: true },
-      el("span", {}, message("ui.thickGate", "Thick gate")),
-      el("input", { class: "property-toggle", type: "checkbox", "aria-label": message("ui.thickGate", "Thick gate"), "data-property-mos-thick-gate": true })
-    ),
     el("div", { class: "property-row", "data-property-mos-arrow-row": true, hidden: true },
       el("span", {}, message("ui.arrow", "Arrow")),
       el("div", { class: "property-choice-control" },
         el("div", { class: "property-segmented", role: "group", "aria-label": message("ui.mosArrow", "MOS arrow"), "data-property-mos-arrow-segmented": true })
       )
+    ),
+    el("div", { class: "property-row", "data-property-mos-thick-gate-row": true, hidden: true },
+      el("span", {}, message("ui.thickGate", "Thick gate")),
+      el("div", {
+        class: "property-segmented", role: "group",
+        "aria-label": message("ui.thickGate", "Thick gate"), "data-property-mos-thick-gate": true
+      })
     ),
     el("div", { class: "property-row", "data-property-transistor-circle-row": true, hidden: true },
       el("span", {}, message("ui.circle", "Circle")),

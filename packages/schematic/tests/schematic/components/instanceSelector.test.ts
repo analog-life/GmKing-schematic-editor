@@ -9,7 +9,7 @@ describe("schematic instance palette search", () => {
 
   it("ranks prefix matches before other substring matches", () => {
     expect(findInstancePaletteMatches("diff")).toEqual([
-      "diffProbe",
+      "diffIProbe",
       "differentiator",
       "diffAmp",
       "diffOta",

@@ -48,6 +48,7 @@ import {
   symbolStrokeWidth
 } from "./symbols/symbolRegistry";
 import { SYMBOL_STROKE_WIDTH } from "./symbols/symbolPrimitives";
+import { mosfetCircleGeometry } from "./symbols/mosSymbols";
 import { operatorSymbol, plusPinRoleSymbols } from "./symbols/operatorSymbols";
 import { spntSwitchBladeSymbol, switchBladeSymbol, switchSymbol } from "./symbols/switchSymbols";
 import { spntPosition, spntThrowCount } from "./spntSwitchModel";
@@ -61,7 +62,7 @@ import { functionBlockGain, supportsFunctionBlockGain, resolveFunctionBlockModel
 import { componentLocalFrameBox, componentSymbolBounds } from "./view-geometry";
 import type { ComponentDef, ComponentInstance, GainPolarity, Point } from "./types";
 import type { Rect } from "./view-geometry";
-import { isTransistorComponentType } from "./transistorCircleModel";
+import { isTransistorComponentType, transistorCircleVisible } from "./transistorCircleModel";
 import { differentialOutputsSame } from "./differentialOutputModel";
 import { dffSettings } from "./dffModel";
 import { componentClockForInstance, type ComponentClock } from "./clockModel";
@@ -241,6 +242,15 @@ function componentNameAnchor(
     const controlPin = def.pins.find((pin) => pin.role === "gate" || pin.role === "base");
     const lowerBiasedPin = def.pins.find((pin) => pin.role === "source" || pin.role === "emitter");
     if (controlPin && lowerBiasedPin) {
+      if ((def.type === "nmos" || def.type === "pmos") && transistorCircleVisible(instance)) {
+        const scale = def.geometryScale ?? 1;
+        const circle = mosfetCircleGeometry(def.size.width, def.size.height, SYMBOL_STROKE_WIDTH, scale);
+        const labelDistance = circle.radius + SYMBOL_STROKE_WIDTH * scale / 2 + REF_LABEL_FONT_SIZE / 2;
+        return {
+          x: instance.mirrored ? def.size.width - circle.x : circle.x,
+          y: circle.y + Math.sign(lowerBiasedPin.y - controlPin.y) * labelDistance
+        };
+      }
       // Keep the label center in the control/source-side blank area. The cell
       // rotates this anchor; inverse text rotation only keeps the name upright.
       const centerX = (controlPin.x + lowerBiasedPin.x) / 2;

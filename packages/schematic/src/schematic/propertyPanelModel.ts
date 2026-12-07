@@ -72,9 +72,7 @@ export interface SchematicPropertyPanelPinSetting {
 
 export interface SchematicPropertyPanelMosViewInput {
   pins: AggregateValue<MosPinView>;
-  gateStyle: AggregateValue<boolean>;
   arrow: AggregateValue<MosArrowView>;
-  noneAllowed: boolean;
 }
 
 export interface SchematicPropertyPanelInductorInput {

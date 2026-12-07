@@ -19,7 +19,7 @@ export type ComponentType =
   | "currentSource"
   | "battery"
   | "iprobe"
-  | "diffProbe"
+  | "diffIProbe"
   | "plus"
   | "multiply"
   | "adc"
@@ -344,6 +344,61 @@ export interface AnalysisPortSelection {
   inputN: string;
   outputP: string;
   outputN: string;
+  sourceId?: string;
+  currentOutput?: string;
+  smallSignal?: Record<string, Record<string, string>>;
+  mode?: AnalysisMode;
+  loopProbeId?: string;
+  loopExcitation?: "differential" | "common";
+  differentialInput?: DifferentialSourcePair;
+}
+
+export interface DifferentialSourcePair {
+  kind: "voltageSource" | "currentSource";
+  positiveId: string;
+  negativeId: string;
+}
+
+export type AnalysisMode = "normal" | "differential" | "loop";
+
+export type AnalysisQuantity = "all" | "transfer" | "zin" | "zout";
+
+export interface ClosedLoopSelection {
+  injectionNet: string;
+  forwardProbeId: string;
+  returnProbeId: string;
+  smallSignal?: AnalysisPortSelection["smallSignal"];
+}
+
+export interface ProbeLoopSelection {
+  probeId: string;
+  excitation: "differential" | "common";
+  smallSignal?: AnalysisPortSelection["smallSignal"];
+}
+
+export interface AnalysisPolynomial {
+  coefficients: string[];
+  rootsTex?: string[];
+  rootCoefficientsTex?: string;
+  numericRoots?: Array<{ real: number; imaginary: number }>;
+}
+
+export interface AnalysisTransferSummary {
+  numerator: AnalysisPolynomial;
+  denominator: AnalysisPolynomial;
+  dcTex: string;
+  highFrequencyTex?: string;
+  expandedTex: string;
+  compactTex: string;
+}
+
+export interface LoopSweep {
+  startHz: number;
+  stopHz: number;
+  samples: Array<{ frequencyHz: number; gainDb: number; phaseDeg: number } | null>;
+  unityCrossings: Array<{ frequencyHz: number; phaseMarginDeg: number }>;
+  phaseCrossings: Array<{ frequencyHz: number; gainMarginDb: number }>;
+  diagnostics: string[];
 }
 
 export interface AnalysisResult {
@@ -356,4 +411,16 @@ export interface AnalysisResult {
   outputImpedanceTex?: string;
   outputImpedanceExpression?: string;
   equations?: string[];
+  transferLabel?: string;
+  transferUnit?: "V/V" | "A/A" | "V/A" | "A/V";
+  transferSummary?: AnalysisTransferSummary;
+  modelNotes?: string[];
+  targets?: string[];
+  loopCurrents?: { ix: string; iy: string };
+  differentialResults?: { differential: AnalysisResult; common: AnalysisResult };
+  cmrr?: { status: "finite"; expression: string; tex: string }
+    | { status: "infinite" | "undefined" }
+    | { status: "unavailable"; diagnostic: string };
+  loopMode?: "single" | ProbeLoopSelection["excitation"];
+  loopSweep?: LoopSweep;
 }

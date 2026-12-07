@@ -23,6 +23,10 @@ try {
   await assertPreview("resistor");
   await assertVisible(field("data-property-value"));
   assert.equal(await visible(templateComponent), false);
+  await selectCell("resistor");
+  await key("Escape", "Escape");
+  assert.equal(await visible(dialog), false, "Escape must close Add Instance after a mouse selection");
+  await openBrowser();
   await selectLibrary("shapes");
   for (const shape of ["rectangle", "triangle", "circle", "polygon", "polyline", "arc"]) {
     await selectCell(shape);
@@ -36,7 +40,10 @@ try {
   await change(shapeStroke, "8");
   await clickSelector(page, field("data-property-library-shape-fill-enabled"));
   await change(field("data-property-library-shape-fill-opacity"), "0.5");
-  await clickSelector(page, ".browser-place");
+  // The property control currently has focus. Click the selected cell again before pressing Enter.
+  await selectCell("triangle");
+  await key("Enter", "Enter");
+  assert.equal(await visible(dialog), false, "Enter must accept the cell selected by mouse");
   await clickCanvas(650, 320);
   await clickCanvas(580, 440);
   await clickCanvas(720, 440);

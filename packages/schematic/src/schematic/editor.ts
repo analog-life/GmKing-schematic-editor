@@ -282,6 +282,7 @@ const MIN_FIT_ZOOM = 0.00001;
 const MAX_ZOOM = 280;
 const FIT_PADDING_PX = 48;
 const FIT_BOUNDS_MARGIN = 28;
+const CANVAS_CLICK_TOLERANCE_PX = 12;
 // Shape creation follows the visible 10 px canvas grid.
 const LIBRARY_SHAPE_DRAW_GRID_SIZE = GRID_SIZE;
 const VERTEX_SHAPE_GEOMETRY = {
@@ -341,7 +342,8 @@ export class SchematicEditor implements SchematicHostedEditor {
   private shapeDraftOverlay: SVGSVGElement | null = null;
   private routingSnapMarker: SVGCircleElement | null = null;
   private shapeFinishButton: HTMLButtonElement | null = null;
-  private placementPointerStart: { x: number; y: number; blank: boolean; maxDistance: number } | null = null;
+  private canvasToolPress: { mode: "wire" | "place"; pointerId: number; x: number; y: number; maxDistance: number } | null = null;
+  private closeComponentProperties?: () => void;
   private hierarchyPlacement: ComponentInstance | null = null;
   private lastLoggedStatus = "";
   private lastHadSelection = false;
@@ -740,6 +742,7 @@ export class SchematicEditor implements SchematicHostedEditor {
     });
     this.transientToolSession = new SchematicTransientToolSessionCoordinator({
       clearToolCursorFeedback: () => this.clearToolCursorFeedback(),
+      clearCanvasToolPress: () => { this.canvasToolPress = null; },
       clearWireSegmentMove: () => {
         this.wireSegmentMove = null;
       },
@@ -907,6 +910,7 @@ export class SchematicEditor implements SchematicHostedEditor {
     if (this.netlistRefreshTimer !== null) this.host.clearTimeout(this.netlistRefreshTimer);
     this.netlistPanel?.destroy();
     this.toolbarController?.destroy();
+    this.closeComponentProperties?.();
     this.propertyPanelController.destroy();
     this.netLabelDialog.close();
     this.routingSnapMarker?.parentElement?.remove();
@@ -2258,53 +2262,62 @@ export class SchematicEditor implements SchematicHostedEditor {
       { capture: true, signal }
     );
     this.options.paperEl.addEventListener("click", event => {
-      if (!this.noteDraft || event.button !== 0) return;
+      if (event.button !== 0) return;
+      const mode = this.canvasClickTool();
+      if (mode) {
+        this.handleCanvasToolClick(event, mode);
+        return;
+      }
+      if (!this.noteDraft) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       this.placeNote(this.localPointFromClient(event.clientX, event.clientY));
     }, { capture: true, signal });
     this.options.paperEl.addEventListener("pointerdown", (event) => {
       this.focusCanvas();
-      this.viewportController.handleTouchPointerDown(event);
-      if (event.button === 0 && this.transientToolSession.mode === "place") {
-        const target = event.target as Element | null;
-        this.placementPointerStart = {
+      const mode = this.canvasClickTool();
+      const handlingTouchGesture = this.viewportController.handleTouchPointerDown(event, mode === null);
+      this.canvasToolPress = null;
+      if (mode && event.button === 0 && event.isPrimary && !handlingTouchGesture) {
+        this.viewportController.setNextBlankClickSuppressed(false);
+        this.canvasToolPress = {
+          mode,
+          pointerId: event.pointerId,
           x: event.clientX,
           y: event.clientY,
-          blank: !target?.closest?.(".joint-cell"),
           maxDistance: 0
         };
       }
     }, { signal });
+    this.options.paperEl.addEventListener("touchstart", event => {
+      // JointJS cancels touchstart by default, which can suppress the native tap click.
+      if (this.canvasClickTool()) event.stopPropagation();
+    }, { capture: true, signal });
     this.host.ownerWindow.addEventListener("pointermove", (event) => {
-      const start = this.placementPointerStart;
-      if (!start) return;
-      start.maxDistance = Math.max(start.maxDistance, Math.hypot(event.clientX - start.x, event.clientY - start.y));
+      const press = this.canvasToolPress;
+      if (press?.pointerId !== event.pointerId) return;
+      press.maxDistance = Math.max(press.maxDistance, Math.hypot(event.clientX - press.x, event.clientY - press.y));
+    }, { capture: true, signal });
+    this.host.ownerWindow.addEventListener("pointercancel", (event) => {
+      if (this.canvasToolPress?.pointerId === event.pointerId) this.canvasToolPress = null;
+    }, { capture: true, signal });
+    this.host.ownerWindow.addEventListener("blur", () => { this.canvasToolPress = null; }, { signal });
+    this.options.paperEl.addEventListener("pointermove", (event) => {
+      if (this.viewportController.handleTouchPointerMove(event)) this.canvasToolPress = null;
+    }, { passive: false, signal });
+    this.options.paperEl.addEventListener("pointerup", (event) => {
+      if (this.viewportController.handleTouchPointerEnd(event)) this.canvasToolPress = null;
     }, { signal });
-    // JointJS suppresses `blank:pointerclick` after even one mousemove (its
-    // clickThreshold defaults to 0). A normal mouse click often jitters by a
-    // pixel or two, so placement needs a pointerup fallback for small moves.
-    this.host.ownerWindow.addEventListener("pointerup", (event) => {
-      const start = this.placementPointerStart;
-      this.placementPointerStart = null;
-      if (!start?.blank || this.transientToolSession.mode !== "place" || event.button !== 0) return;
-      if (start.maxDistance <= 0.5 || start.maxDistance > 12) return;
-      if (!this.options.paperEl.contains(event.target as Node | null)) return;
-      this.placeActiveItem(snapPoint(this.localPointFromClient(event.clientX, event.clientY)));
-    }, { signal });
-    this.host.ownerWindow.addEventListener("pointercancel", () => { this.placementPointerStart = null; }, { signal });
-    this.options.paperEl.addEventListener("pointermove", (event) => this.viewportController.handleTouchPointerMove(event), { passive: false, signal });
-    this.options.paperEl.addEventListener("pointerup", (event) => this.viewportController.handleTouchPointerEnd(event), { signal });
     this.options.paperEl.addEventListener("pointercancel", (event) => this.viewportController.handleTouchPointerEnd(event), { signal });
     this.options.paperEl.addEventListener("mousedown", (event) => {
       this.focusCanvas();
-      if (isViewportPanMouseEvent(event)) this.viewportController.startMousePan(event);
+      if (isViewportPanMouseEvent(event)) {
+        this.canvasToolPress = null;
+        this.viewportController.startMousePan(event);
+      }
     }, { signal });
     this.options.paperEl.addEventListener("dblclick", (event) => {
-      if (event.button !== 0 || this.transientToolSession.mode !== "wire") return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      this.finishWire(this.localPointFromClient(event.clientX, event.clientY), this.wireIdAt(event.target));
+      if (event.button === 0 && this.transientToolSession.mode === "wire") event.stopImmediatePropagation();
     }, { capture: true, signal });
     this.options.paperEl.addEventListener("mousemove", this.handleCanvasMouseMove, { signal });
     this.options.paperEl.addEventListener("pointerleave", () => {
@@ -2322,6 +2335,50 @@ export class SchematicEditor implements SchematicHostedEditor {
     }, { signal });
     this.options.paperEl.addEventListener("contextmenu", (event) => this.handleSchematicContextMenu(event), { signal });
     this.options.paperEl.addEventListener("wheel", (event) => this.viewportController.handleWheel(event), { passive: false, signal });
+  }
+
+  private canvasClickTool() {
+    const mode = this.transientToolSession.mode;
+    return mode === "wire" || mode === "place" ? mode : null;
+  }
+
+  private handleCanvasToolClick(event: MouseEvent, mode: "wire" | "place") {
+    const press = this.canvasToolPress;
+    this.canvasToolPress = null;
+    if ((event.target as Element | null)?.closest?.("button, input, select, textarea")) return;
+    if (mode === "place" && this.noteElementFromEvent(event)) return;
+    // JointJS clickThreshold counts move events. Both tools use native click with a distance check.
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const suppressed = this.viewportController.consumeSuppressedBlankClick();
+    if (!press || press.mode !== mode || event.detail === 0 || suppressed) return;
+    if (Math.max(press.maxDistance, Math.hypot(event.clientX - press.x, event.clientY - press.y)) > CANVAS_CLICK_TOLERANCE_PX) return;
+    const canvas = this.options.paperEl;
+    const hit = (canvas.getRootNode() as Document | ShadowRoot).elementFromPoint(event.clientX, event.clientY);
+    if (!hit || !canvas.contains(hit)) return;
+    const point = this.localPointFromClient(event.clientX, event.clientY);
+    if (mode === "wire") {
+      const wireId = this.wireIdAt(hit);
+      if (event.detail >= 2) {
+        if (this.wireToolController.routePointCount()) this.finishWire(point, wireId);
+      } else {
+        this.applyWireTarget(point, wireId);
+      }
+      return;
+    }
+    const paper = this.activeRenderRuntime.surface.paper as any;
+    const view = paper.findView(hit);
+    if (!view) {
+      if (!hit.closest("[data-note-id]")) {
+        this.applyPointerClickTarget(projectBlankPointerClickTarget(snapPoint(point)), event);
+      }
+    } else if (view.model.isLink()) {
+      this.handleLinkPointerClick(view, event, point.x, point.y);
+    } else {
+      const magnet = hit.closest<SVGElement>("[port]");
+      if (magnet) this.handleMagnetPointerClick(view, event, magnet);
+      else this.handleElementPointerClick(view, event);
+    }
   }
 
   private bindPaperPointerMoveDownClickJointJsInteractions(runtime = this.activeRenderRuntime) {
@@ -2352,22 +2409,22 @@ export class SchematicEditor implements SchematicHostedEditor {
     });
 
     paper.on("blank:pointerclick", (event: MouseEvent, x: number, y: number) => {
-      if (runtime !== this.activeRenderRuntime) return;
+      if (runtime !== this.activeRenderRuntime || this.canvasClickTool()) return;
       this.handleBlankPointerClick(event, x, y);
     });
 
     paper.on("element:pointerclick", (view: any, event: MouseEvent) => {
-      if (runtime !== this.activeRenderRuntime) return;
+      if (runtime !== this.activeRenderRuntime || this.canvasClickTool()) return;
       this.handleElementPointerClick(view, event);
     });
 
     paper.on("link:pointerclick", (view: any, event: MouseEvent, x: number, y: number) => {
-      if (runtime !== this.activeRenderRuntime) return;
+      if (runtime !== this.activeRenderRuntime || this.canvasClickTool()) return;
       this.handleLinkPointerClick(view, event, x, y);
     });
 
     paper.on("element:magnet:pointerclick", (view: any, event: MouseEvent, magnet: SVGElement) => {
-      if (runtime !== this.activeRenderRuntime) return;
+      if (runtime !== this.activeRenderRuntime || this.canvasClickTool()) return;
       this.handleMagnetPointerClick(view, event, magnet);
     });
   }
@@ -2438,7 +2495,7 @@ export class SchematicEditor implements SchematicHostedEditor {
   }
 
   private handleBlankPointerClick(event: MouseEvent, x: number, y: number) {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || this.transientToolSession.mode === "wire") return;
     if (this.viewportController.consumeSuppressedBlankClick()) {
       return;
     }
@@ -2448,8 +2505,7 @@ export class SchematicEditor implements SchematicHostedEditor {
   }
 
   private handleElementPointerClick(view: any, event: MouseEvent) {
-    if (event.button !== 0) return;
-    if (this.transientToolSession.mode === "wire" && (event.target as Element | null)?.closest?.("[port]")) return;
+    if (event.button !== 0 || this.transientToolSession.mode === "wire") return;
     event.stopPropagation();
     const clickPoint = this.pointFromClientEvent(event);
     const target = projectElementPointerClickTarget({
@@ -2463,7 +2519,7 @@ export class SchematicEditor implements SchematicHostedEditor {
   }
 
   private handleLinkPointerClick(view: any, event: MouseEvent, x: number, y: number) {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || this.transientToolSession.mode === "wire") return;
     event.stopPropagation();
     const point = snapPoint({ x, y });
     const { selectable } = resolveLayerObjects(this.document);
@@ -2480,7 +2536,7 @@ export class SchematicEditor implements SchematicHostedEditor {
   }
 
   private handleMagnetPointerClick(view: any, event: MouseEvent, magnet: SVGElement) {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || this.transientToolSession.mode === "wire") return;
     event.stopPropagation();
     const portId = magnet.getAttribute("port");
     const target = projectPinPointerClickTarget({
@@ -2523,6 +2579,7 @@ export class SchematicEditor implements SchematicHostedEditor {
         target,
         copyHasSource: this.copyController.hasSource,
         analysisPickActive: this.analysisController.hasActivePick(),
+        analysisComponentPickActive: this.analysisController.hasActiveComponentPick?.(),
         deleteMode: this.isDeleteToolMode(),
         selectionModified: event.shiftKey || event.ctrlKey || event.metaKey || event.altKey
       }),
@@ -2562,7 +2619,7 @@ export class SchematicEditor implements SchematicHostedEditor {
         this.applyDeleteToolToIds([...intent.ids]);
         return;
       case "analysis-pick-net":
-        this.analysisController.pickNet(intent.point);
+        this.analysisController.pickNet(intent.point, intent.componentId);
         return;
       case "select-target":
         this.selectCell(intent.id, event);
@@ -2583,7 +2640,7 @@ export class SchematicEditor implements SchematicHostedEditor {
     const ownsKeyboardTarget = this.hostBridge.ownsKeyboardTarget?.(target)
       ?? this.options.shellEl.contains(target);
     if (!ownsKeyboardTarget) return;
-    if (target.closest("[data-schematic-options-dialog][open], [data-hierarchy-dialog][open], [data-schematic-net-label-dialog][open], [data-schematic-note-dialog][open], [data-schematic-agent-dialog][open]")) return;
+    if (target.closest("[data-schematic-options-dialog][open], [data-hierarchy-dialog][open], [data-schematic-net-label-dialog][open], [data-schematic-note-dialog][open], [data-schematic-agent-dialog][open], [data-schematic-component-properties][open]")) return;
     const editable = isEditableTarget(target, this.options.shellEl);
     const key = event.key.toLowerCase();
     if (key === "escape" && (this.transientToolSession.mode === "label" || this.noteDraft)) {
@@ -2687,6 +2744,9 @@ export class SchematicEditor implements SchematicHostedEditor {
         return;
       case "open-instance-palette":
         this.openInstancePalette();
+        return;
+      case "open-component-properties":
+        if (!event.repeat) this.openComponentProperties();
         return;
       case "begin-wire":
         this.beginWire(shortcutIntent.variant);
@@ -3747,6 +3807,39 @@ export class SchematicEditor implements SchematicHostedEditor {
     return this.selectionSession.selectedComponent();
   }
 
+  private openComponentProperties() {
+    if (!this.selectedSingleComponent() || this.closeComponentProperties || this.instanceBrowser.isOpen()) return;
+    const panel = this.options.propertyEl;
+    const doc = panel.ownerDocument;
+    const placeholder = doc.createComment("Property editor position");
+    const dialog = doc.createElement("dialog");
+    dialog.className = "schematic-dialog schematic-component-properties";
+    dialog.dataset.schematicComponentProperties = "";
+    dialog.setAttribute("aria-label", t("properties.title", "Property Editor"));
+    const actions = doc.createElement("div");
+    actions.className = "hierarchy-actions";
+    const done = doc.createElement("button");
+    done.type = "button";
+    done.textContent = t("options.close", "Close");
+    actions.append(done);
+    panel.before(placeholder);
+    dialog.append(panel, actions);
+    this.options.shellEl.append(dialog);
+    const restore = () => {
+      if (this.closeComponentProperties !== restore) return;
+      this.closeComponentProperties = undefined;
+      placeholder.replaceWith(panel);
+      dialog.remove();
+    };
+    this.closeComponentProperties = restore;
+    dialog.addEventListener("close", restore, { once: true });
+    done.addEventListener("click", () => {
+      (doc.activeElement as HTMLElement | null)?.blur?.();
+      dialog.close();
+    });
+    dialog.showModal();
+  }
+
   private restoreSelectedPropertyPreview() {
     this.rebuildCounters();
     this.renderDocument();
@@ -4450,14 +4543,14 @@ export class SchematicEditor implements SchematicHostedEditor {
         pinDistance = distance;
       }
     }
-    if (pinPoint) return { point: pinPoint, pin: true };
+    if (pinPoint) return { point: pinPoint, connected: true };
     const attachment = nearestWireAttachment(this.document.wires, point, radius, selectable, preferredWireId);
-    return { point: attachment?.point ?? snapPoint(point), pin: false };
+    return { point: attachment?.point ?? snapPoint(point), connected: !!attachment };
   }
 
   private applyWireTarget(point: Point, preferredWireId?: string) {
     const target = this.wireTargetAt(point, preferredWireId);
-    if (target.pin) this.handleWirePinClick(target.point);
+    if (target.connected) this.handleWirePinClick(target.point);
     else this.handleWireBlankClick(target.point);
   }
 

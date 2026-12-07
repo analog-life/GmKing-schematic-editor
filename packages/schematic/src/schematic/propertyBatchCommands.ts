@@ -54,7 +54,7 @@ import {
   isMosComponentType,
   setMosThickGate,
   mosViewVariantId,
-  normalizeMosViewSettings,
+  mosViewForPins,
   parseMosViewVariantId,
   type MosViewSettings
 } from "./mosViewModel";
@@ -664,7 +664,8 @@ function prepareVariantPlan(
     const current = parseMosViewVariantId(
       component.variantId ?? resolveComponentDef(component).defaultVariantId
     ) ?? { ...DEFAULT_MOS_VIEW_SETTINGS };
-    const variantId = mosViewVariantId(normalizeMosViewSettings({ ...current, ...command.patch }));
+    const settings = { ...current, ...command.patch };
+    const variantId = mosViewVariantId(command.patch.gateStyle === undefined ? mosViewForPins(settings) : settings);
     const result = prepareComponentVariantChange(component, variantId);
     if (result.kind === "noop" && result.reason !== "unchanged") return invalidValue();
     if (result.kind === "changed") variantIds.set(component.id, result.variantId);

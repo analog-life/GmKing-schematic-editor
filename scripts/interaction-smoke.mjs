@@ -194,20 +194,31 @@ try {
   await clickWorld(350, 250);
   await key("w", "KeyW", 87);
   await assertCursor("wire");
-  await clickWorld(350, 250);
+  const jitterStart = await moveToWorld(350, 250);
+  await page.send("Input.dispatchMouseEvent", { type: "mousePressed", ...jitterStart, button: "left", buttons: 1, clickCount: 1 });
+  const jitterEnd = { x: jitterStart.x + 2, y: jitterStart.y + 1 };
+  await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...jitterEnd, button: "left", buttons: 1 });
+  await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...jitterEnd, button: "left", buttons: 0, clickCount: 1 });
   await clickWorld(350, 250, 2);
   assert.deepEqual(await content(), redrawn, "Double-clicking the start must not create a zero-length wire");
   await clickWorld(350, 200);
-  assert.deepEqual(await content(), redrawn, "A single click on an existing wire must keep the route pending");
-  await clickWorld(350, 200, 2);
   const joined = await content();
-  assert.equal(joined.wires.length, redrawn.wires.length + 2, "Finishing at an existing wire must split it and add the new branch");
+  assert.equal(joined.wires.length, redrawn.wires.length + 2, "A single click on an existing wire must split it and add the new branch");
   assert(joined.wires.some(wire => wire.points.every(point => point.x === 350) &&
     wire.points.some(point => point.y === 200) && wire.points.some(point => point.y === 250)));
   await key("Escape", "Escape", 27);
   await clickSelector(page, '[data-command="undo"]');
-  assert.deepEqual(await content(), redrawn, "One Undo must remove the double-click route and its junction");
-  console.log("[wire-finish] Enter at the preview endpoint and double-click at a wire junction passed");
+  assert.deepEqual(await content(), redrawn, "One Undo must remove the branch and its junction");
+  await clickWorld(350, 250);
+  await key("w", "KeyW", 87);
+  await clickWorld(350, 250);
+  await clickWorld(380, 250);
+  assert.deepEqual(await content(), redrawn, "A single click on the grid must only add a waypoint");
+  await clickWorld(380, 250, 2);
+  assert.equal((await content()).wires.length, redrawn.wires.length + 1);
+  await key("Escape", "Escape", 27);
+  await clickSelector(page, '[data-command="undo"]');
+  console.log("[wire-finish] Click jitter, one-click wire joining, floating double-click and Enter passed");
 
   await evaluate(page, () => {
     const part = (id, x) => ({ id, ref: id, type: "resistor", x, y: 200, rotation: 0, mirrored: false, values: {} });
@@ -222,6 +233,31 @@ try {
     window.interactionEditor.fit();
     window.interactionEditor.focus();
   });
+  await clickWorld(240, 200);
+  await key("q", "KeyQ", 81);
+  const propertyDialog = '[data-schematic-component-properties][open]';
+  await waitFor(page, () => !!document.querySelector('[data-schematic-component-properties][open]'), "Q did not open Properties");
+  const valueSelector = `${propertyDialog} [data-property-value]`;
+  await clickSelector(page, valueSelector);
+  await key("a", "KeyA", 65, 2);
+  await page.send("Input.insertText", { text: "2k" });
+  await clickSelector(page, `${propertyDialog} .hierarchy-actions button`);
+  await waitFor(page, () => !!document.querySelector('[data-sidebar-panel="properties"] [data-schematic-property-editor]'),
+    "Closing Properties did not restore the sidebar editor");
+  assert.equal((await content()).components.find(part => part.id === "R1").values.main, "2k");
+  await clickSelector(page, '[data-command="undo"]');
+  await clickWorld(280, 240);
+  await key("w", "KeyW", 87);
+  await clickWorld(280, 240);
+  await clickWorld(280, 200);
+  const connectedToPin = await content();
+  const resistorPin = connectedToPin.connections.pins.R1?.n;
+  assert(resistorPin && Object.values(connectedToPin.connections.wires).some(nodes => nodes.includes(resistorPin)),
+    "A single click on the resistor pin must finish and attach the wire");
+  await key("Escape", "Escape", 27);
+  await clickSelector(page, '[data-command="undo"]');
+  await clickWorld(300, 360);
+  console.log("[properties-shortcut] Q edits the selected component and restores the sidebar");
   const beforeMove = await content();
   const currentRevision = () => evaluate(page, () => window.interactionEditor.getState().revision);
   const beforeMoveRevision = await currentRevision();

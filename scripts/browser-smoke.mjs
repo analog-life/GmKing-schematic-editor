@@ -394,9 +394,13 @@ async function main() {
       }
     });
     await clickSelector(page,"[data-analysis='compute']");
-    await waitFor(page,()=>document.querySelector("[data-analysis-progress]")?.hidden &&
-      ["transfer", "zin", "zout"].every(output => document.querySelector(`[data-analysis-${output}] mjx-container svg`)),
-    "First Analysis Worker result did not typeset");
+    await waitFor(page,()=>document.querySelector("[data-analysis-transfer] mjx-container svg") &&
+      document.querySelector("[data-analysis-summary] mjx-container svg"), "First Analysis Worker result did not typeset");
+    for (const quantity of ["zin", "zout"]) {
+      await clickSelector(page, `[data-analysis='${quantity}']`);
+      await waitFor(page, key => document.querySelector(`[data-analysis-${key}] mjx-container svg`),
+        `Analysis ${quantity} did not typeset`, { args: [quantity] });
+    }
     await checkBlankCanvasPaste(page);
     await checkVoltageSourceConfiguration(page, server.url);
     await checkNoteAppearance(page, server.url);

@@ -635,7 +635,16 @@ export const COMPONENT_CATALOG: Record<ComponentType, ComponentDef> = {
   currentSource: twoTerminal("currentSource", "I", "isource", "I", "currentSource", CURRENT_VALUE),
   battery: twoTerminal("battery", "BAT", "battery", "V", "battery", VOLTAGE_VALUE),
   iprobe: twoTerminal("iprobe", "IP", "iprobe", "IP", "iprobe"),
-  diffProbe: twoTerminal("diffProbe", "VP", "diffprobe", "VP", "diffProbe"),
+  diffIProbe: component({
+    type: "diffIProbe", label: "DIP", hotLabel: "differential current probe", valuePrefix: "IP",
+    terminalClass: "fourTerminal", size: { width: 80, height: 80 }, symbol: "diffIProbe",
+    pins: [
+      { id: "pPlus", label: "P+", role: "p", x: -40, y: -20 },
+      { id: "nPlus", label: "N+", role: "n", x: 40, y: -20 },
+      { id: "pMinus", label: "P−", role: "p", x: -40, y: 20 },
+      { id: "nMinus", label: "N−", role: "n", x: 40, y: 20 }
+    ]
+  }),
   plus: circularOperator("plus", "+", "SUM", true),
   multiply: circularOperator("multiply", "×", "MUL"),
   adc: component({
@@ -1023,7 +1032,7 @@ export const PALETTE_ORDER: ComponentType[] = [
   "currentSource",
   "battery",
   "iprobe",
-  "diffProbe",
+  "diffIProbe",
   "plus",
   "multiply",
   "adc",

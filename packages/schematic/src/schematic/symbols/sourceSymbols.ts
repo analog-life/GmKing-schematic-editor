@@ -133,6 +133,14 @@ export function iprobeStrokeWidth(lineWidth = SYMBOL_STROKE_WIDTH) {
   return 2 * lineWidth;
 }
 
+export function differentialCurrentProbeSymbol(width: number, height: number, lineWidth = SYMBOL_STROKE_WIDTH) {
+  return path([-20, 20].map(offset => iprobeSymbol(width, height + 2 * offset, lineWidth)));
+}
+
+export function differentialCurrentProbeFrame(width: number, height: number, lineWidth = SYMBOL_STROKE_WIDTH) {
+  return path([-20, 20].map(offset => iprobeFrameSymbol(width, height + 2 * offset, lineWidth)));
+}
+
 export function impedanceSymbol(width: number, height: number, lineWidth = SYMBOL_STROKE_WIDTH) {
   const { cx, cy, leftPin, rightPin } = twoTerminalGeometry(width, height);
   const { left, right } = impedanceBoxGeometry(cx, cy, lineWidth);
@@ -144,29 +152,6 @@ export function impedanceBoxSymbol(width: number, height: number, lineWidth = SY
   const cy = height / 2;
   const { left, right, top, bottom } = impedanceBoxGeometry(cx, cy, lineWidth);
   return `M ${left} ${top} L ${right} ${top} L ${right} ${bottom} L ${left} ${bottom} Z`;
-}
-export function diffProbeSymbol(width: number, height: number, lineWidth = SYMBOL_STROKE_WIDTH) {
-  const { cx, cy, leftPin, rightPin } = twoTerminalGeometry(width, height);
-  const { left, right } = diffProbeGeometry(cx, cy, lineWidth);
-  const signHalf = 3 * lineWidth;
-  return path([
-    line(leftPin, cy, left, cy),
-    line(right, cy, rightPin, cy),
-    polarityMark("plus", cx - 4 * lineWidth, cy, signHalf),
-    polarityMark("minus", cx + 4 * lineWidth, cy, signHalf)
-  ]);
-}
-
-export function diffProbeFrameSymbol(width: number, height: number, lineWidth = SYMBOL_STROKE_WIDTH) {
-  const cx = width / 2;
-  const cy = height / 2;
-  const { left, right, top, bottom } = diffProbeGeometry(cx, cy, lineWidth);
-  return `M ${left} ${top} L ${right} ${top} L ${right} ${bottom} L ${left} ${bottom} Z`;
-}
-
-export function diffProbeStrokeWidth(lineWidth = SYMBOL_STROKE_WIDTH) {
-  return 2 * lineWidth;
-
 }
 
 export function impedanceBoxStrokeWidth(lineWidth = SYMBOL_STROKE_WIDTH) {
@@ -244,15 +229,5 @@ function impedanceBoxGeometry(cx: number, cy: number, lineWidth: number) {
     right: cx + centerlineWidth / 2,
     top: cy - centerlineHeight / 2,
     bottom: cy + centerlineHeight / 2
-  };
-}
-function diffProbeGeometry(cx: number, cy: number, lineWidth: number) {
-  const halfWidth = 9 * lineWidth;
-  const halfHeight = 6 * lineWidth;
-  return {
-    left: cx - halfWidth,
-    right: cx + halfWidth,
-    top: cy - halfHeight,
-    bottom: cy + halfHeight
   };
 }

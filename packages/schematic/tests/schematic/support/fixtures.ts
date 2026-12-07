@@ -15,7 +15,7 @@ const TEMPLATE_REF_PREFIXES: Record<ComponentType, string> = {
   currentSource: "I",
   battery: "V",
   iprobe: "IP",
-  diffProbe: "VP",
+  diffIProbe: "IP",
   plus: "SUM",
   multiply: "MUL",
   adc: "ADC",

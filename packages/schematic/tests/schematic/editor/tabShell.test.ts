@@ -106,7 +106,8 @@ describe("renderSchematicTabShell", () => {
     const ports = ["inputP", "inputN", "outputP", "outputN"];
 
     expect(valuesFor(shell, "data-net-select")).toEqual(ports);
-    expect(valuesFor(shell, "data-pick-net")).toEqual(ports);
+    expect(valuesFor(shell, "data-pick-net")).toEqual(["loopProbeId", "sourceId", "currentOutput", ...ports]);
+    expect(valuesFor(shell, "data-analysis-set-mode")).toEqual(["normal", "differential", "loop"]);
   });
 
   it("keeps analysis compute, progress, diagnostics, and result hooks", () => {

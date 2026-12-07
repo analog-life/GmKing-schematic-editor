@@ -255,9 +255,7 @@ function normalizePanelInput(input: any): SchematicPropertyPanelInput {
         mosView: input.component.mosView
           ? {
               pins: aggregate(input.component.mosView.pins),
-              gateStyle: aggregate(input.component.mosView.gateStyle),
-              arrow: aggregate(input.component.mosView.arrow),
-              noneAllowed: input.component.mosView.noneAllowed ?? true
+              arrow: aggregate(input.component.mosView.arrow)
             }
           : undefined,
         transistorCircle: input.component.transistorCircle === undefined
@@ -441,10 +439,8 @@ function createPropertyPanelFixture(callbacks: ConstructorParameters<typeof Sche
   const filterKindSelect = filterKindRow.appendChild(element(document, "propertyFilterKind"));
   const mosPinsRow = componentForm.appendChild(element(document, "propertyMosPinsRow"));
   const mosPinsSegmented = mosPinsRow.appendChild(element(document, "propertyMosPinsSegmented"));
-  const mosGateStyleRow = componentForm.appendChild(element(document, "propertyMosGateStyleRow"));
-  const mosGateStyleInput = mosGateStyleRow.appendChild(element(document, "propertyMosGateStyle"));
   const mosThickGateRow = componentForm.appendChild(element(document, "propertyMosThickGateRow"));
-  const mosThickGateInput = mosThickGateRow.appendChild(element(document, "propertyMosThickGate"));
+  const mosThickGateControl = mosThickGateRow.appendChild(element(document, "propertyMosThickGate"));
   const mosArrowRow = componentForm.appendChild(element(document, "propertyMosArrowRow"));
   const mosArrowSegmented = mosArrowRow.appendChild(element(document, "propertyMosArrowSegmented"));
   const transistorCircleRow = componentForm.appendChild(element(document, "propertyTransistorCircleRow"));
@@ -567,10 +563,8 @@ function createPropertyPanelFixture(callbacks: ConstructorParameters<typeof Sche
     filterKindSelect,
     mosPinsRow,
     mosPinsSegmented,
-    mosGateStyleRow,
-    mosGateStyleInput,
     mosThickGateRow,
-    mosThickGateInput,
+    mosThickGateControl,
     mosArrowRow,
     mosArrowSegmented,
     transistorCircleRow,
@@ -1484,23 +1478,24 @@ describe("SchematicPropertyPanelController", () => {
     expect(fixture.differentialOutputsRow.hidden).toBe(true);
   });
 
-  it("syncs and dispatches the MOS thick-gate checkbox, including mixed selections", () => {
+  it("syncs and dispatches the MOS thick-gate segments, including mixed selections", () => {
     const changes: boolean[] = [];
     const fixture = createPropertyPanelFixture({ onComponentMosThickGateChange: thick => changes.push(thick) });
     fixture.controller.bind();
     fixture.controller.sync({ hasSelection: true, component: { ...cellInput("nmos"), ref: "M1", variants: [], mosThickGate: false } });
     expect(fixture.mosThickGateRow.hidden).toBe(false);
-    expect(fixture.mosThickGateInput.checked).toBe(false);
-    fixture.mosThickGateInput.checked = true;
-    fixture.root.dispatchEvent(new FakeEvent("change", fixture.mosThickGateInput));
+    const buttons = fixture.mosThickGateControl.querySelectorAll("[data-property-mos-thick-gate-value]");
+    expect(buttons.map(button => button.textContent)).toEqual(["Off", "On"]);
+    expect(buttons[0].classList.contains("is-selected")).toBe(true);
+    fixture.root.dispatchEvent(new FakeEvent("click", buttons[1]));
     expect(changes).toEqual([true]);
     fixture.controller.sync({ hasSelection: true, component: { ...cellInput("nmos"), ref: "M1", variants: [], mosThickGate: mixed() } });
-    expect(fixture.mosThickGateInput.indeterminate).toBe(true);
+    expect(fixture.mosThickGateControl.dataset.propertyMixed).toBe("true");
     fixture.controller.sync({ hasSelection: true, component: { ...cellInput("resistor"), ref: "R1", variants: [] } });
     expect(fixture.mosThickGateRow.hidden).toBe(true);
   });
 
-  it("syncs independent MOS pin, gate-style, and arrow controls", () => {
+  it("offers arrow choices for the selected MOS pin count", () => {
     const patches: object[] = [];
     const fixture = createPropertyPanelFixture({
       onComponentMosViewChange: (patch) => patches.push(patch)
@@ -1516,15 +1511,13 @@ describe("SchematicPropertyPanelController", () => {
         value: "M1",
         valuePlaceholder: "M...",
         variants: [],
-        mosView: { pins: "3pin", gateStyle: true, arrow: "none" }
+        mosView: { pins: "3pin", arrow: "none" }
       }
     });
 
     expect(fixture.variantRow.hidden).toBe(true);
     expect(fixture.mosPinsRow.hidden).toBe(false);
-    expect(fixture.mosGateStyleRow.hidden).toBe(false);
     expect(fixture.mosArrowRow.hidden).toBe(false);
-    expect(fixture.mosGateStyleInput.checked).toBe(true);
     expect(fixture.mosPinsSegmented.querySelectorAll("[data-property-mos-pins-value]")
       .filter((button) => button.classList.contains("is-selected"))
       .map((button) => button.dataset.propertyMosPinsValue)).toEqual(["3pin"]);
@@ -1532,23 +1525,18 @@ describe("SchematicPropertyPanelController", () => {
       .filter((button) => button.classList.contains("is-selected"))
       .map((button) => button.dataset.propertyMosArrowValue)).toEqual(["none"]);
 
-    fixture.mosGateStyleInput.checked = false;
-    fixture.root.dispatchEvent(new FakeEvent("change", fixture.mosGateStyleInput));
-
-    fixture.mosGateStyleInput.checked = true;
-    fixture.root.dispatchEvent(new FakeEvent("change", fixture.mosGateStyleInput));
-    const bulkButton = fixture.mosArrowSegmented.querySelectorAll("[data-property-mos-arrow-value]")
-      .find((button) => button.dataset.propertyMosArrowValue === "bulk")!;
-    fixture.root.dispatchEvent(new FakeEvent("click", bulkButton));
+    const arrowButtons = () => fixture.mosArrowSegmented.querySelectorAll("[data-property-mos-arrow-value]");
+    expect(arrowButtons().map(button => button.dataset.propertyMosArrowValue)).toEqual(["none", "current"]);
     const fourPinButton = fixture.mosPinsSegmented.querySelectorAll("[data-property-mos-pins-value]")
       .find((button) => button.dataset.propertyMosPinsValue === "4pin")!;
     fixture.root.dispatchEvent(new FakeEvent("click", fourPinButton));
-    expect(patches).toEqual([
-      { gateStyle: false },
-      { gateStyle: true },
-      { arrow: "bulk" },
-      { pins: "4pin" }
-    ]);
+    fixture.controller.sync({
+      hasSelection: true,
+      component: { ...cellInput("nmos"), mosView: { pins: "4pin", arrow: "current" } }
+    });
+    expect(arrowButtons().map(button => button.dataset.propertyMosArrowValue)).toEqual(["current", "bulk"]);
+    fixture.root.dispatchEvent(new FakeEvent("click", arrowButtons()[1]));
+    expect(patches).toEqual([{ pins: "4pin" }, { arrow: "bulk" }]);
   });
 
   it("syncs the one-click transistor circle control and mixed state", () => {

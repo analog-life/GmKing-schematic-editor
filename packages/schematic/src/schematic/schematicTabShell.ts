@@ -321,15 +321,79 @@ function buildTabShell<T extends object>(ui: UiBuilder<T>) {
         }, message("right.netlist", "Netlist"))
       ),
       el("section", { class: "right-dock-panel", "data-right-panel": "hierarchy", role: "tabpanel", hidden: true }),
-      el("section", { class: "right-dock-panel", "data-right-panel": "analysis", role: "tabpanel" },
-        el("p", { class: "analysis-note" }, message("ui.usesComponentValuesFromThePropertyEditor", "Uses component values from the Property Editor.")),
+      el("section", { class: "right-dock-panel", "data-right-panel": "analysis", role: "tabpanel", "data-analysis-mode": "normal" },
+        el("div", { class: "property-segmented analysis-mode-control", role: "group", "aria-label": message("analysis.mode", "Analysis mode") },
+          el("button", { type: "button", "data-analysis-set-mode": "normal", "aria-pressed": "true" }, message("analysis.normal", "Normal")),
+          el("button", { type: "button", "data-analysis-set-mode": "differential", "aria-pressed": "false" }, message("analysis.differential", "Differential")),
+          el("button", { type: "button", "data-analysis-set-mode": "loop", "aria-pressed": "false" }, message("analysis.loop", "Loop"))
+        ),
+        el("div", { class: "net-pick-row", "data-analysis-only": "loop" },
+          el("label", { for: `${namespace}-loop-probe` }, message("analysis.loopProbe", "Current probe")),
+          el("select", { id: `${namespace}-loop-probe`, "data-analysis-choice": "loopProbeId" }),
+          el("button", { type: "button", "data-pick-net": "loopProbeId" }, message("ui.pick", "Pick"))
+        ),
+        el("div", { class: "net-pick-row", "data-analysis-only": "loop", "data-analysis-loop-excitation-row": true, hidden: true },
+          el("label", { for: `${namespace}-loop-excitation` }, message("analysis.loopExcitation", "Loop excitation")),
+          el("select", { id: `${namespace}-loop-excitation`, "data-analysis-loop-excitation": true },
+            el("option", { value: "differential" }, message("analysis.differentialGain", "Differential mode")),
+            el("option", { value: "common" }, message("analysis.commonGain", "Common mode"))
+          )
+        ),
+        el("details", { class: "analysis-sweep-controls", "data-analysis-only": "loop" },
+          el("summary", {}, message("analysis.sweep", "Frequency sweep")),
+          el("label", {},
+            el("input", { type: "checkbox", "data-analysis-sweep-enabled": true }),
+            message("analysis.sweepEnable", "Include sweep when computing T(s)")
+          ),
+          el("div", { class: "net-pick-row" },
+            el("label", { for: namespace + "-sweep-start" }, message("analysis.sweepStart", "Start (Hz)")),
+            el("input", { id: namespace + "-sweep-start", value: "100", "data-analysis-sweep-field": "start" })
+          ),
+          el("div", { class: "net-pick-row" },
+            el("label", { for: namespace + "-sweep-stop" }, message("analysis.sweepStop", "Stop (Hz)")),
+            el("input", { id: namespace + "-sweep-stop", value: "100M", "data-analysis-sweep-field": "stop" })
+          ),
+          el("div", { class: "net-pick-row" },
+            el("label", { for: namespace + "-sweep-points" }, message("analysis.sweepPoints", "Points")),
+            el("input", { id: namespace + "-sweep-points", type: "number", min: 2, max: 8192, value: "512", "data-analysis-sweep-field": "points" })
+          ),
+          el("label", { for: namespace + "-sweep-parameters" }, message("analysis.sweepParameters", "Parameter values (SI)")),
+          el("textarea", { id: namespace + "-sweep-parameters", placeholder: "RL=10k\nCL=1n", "data-analysis-sweep-field": "parameters" }),
+          el("p", {}, message("analysis.sweepParameterHint", "Enter one NAME=value assignment per line, using the parameter names in the circuit."))
+        ),
+        el("div", { class: "net-pick-row", "data-analysis-only": "normal" },
+          el("label", { for: `${namespace}-analysis-source` }, message("analysis.excitation", "Excitation")),
+          el("select", { id: `${namespace}-analysis-source`, "data-analysis-choice": "sourceId" }),
+          el("button", { type: "button", "data-pick-net": "sourceId" }, message("ui.pick", "Pick"))
+        ),
+        el("div", { class: "net-pick-row", "data-analysis-only": "normal" },
+          el("label", { for: `${namespace}-analysis-observation` }, message("analysis.observation", "Measure")),
+          el("select", { id: `${namespace}-analysis-observation`, "data-analysis-choice": "currentOutput" }),
+          el("button", { type: "button", "data-pick-net": "currentOutput" }, message("ui.pick", "Pick"))
+        ),
+        el("div", { class: "net-pick-row", "data-analysis-only": "differential" },
+          el("label", { for: `${namespace}-differential-input` }, message("analysis.excitation", "Excitation")),
+          el("select", { id: `${namespace}-differential-input`, "data-differential-input-kind": true },
+            el("option", { value: "nets" }, message("analysis.differentialTestVoltage", "Test voltage (two nets)")),
+            el("option", { value: "voltageSource" }, message("analysis.twoVoltageSources", "Two voltage sources")),
+            el("option", { value: "currentSource" }, message("analysis.twoCurrentSources", "Two current sources"))
+          )
+        ),
+        el("div", { class: "net-pick-row", "data-analysis-only": "differential", hidden: true },
+          el("label", { for: `${namespace}-differential-positive` }, message("analysis.positiveSource", "Source +")),
+          el("select", { id: `${namespace}-differential-positive`, "data-differential-source": "positiveId" })
+        ),
+        el("div", { class: "net-pick-row", "data-analysis-only": "differential", hidden: true },
+          el("label", { for: `${namespace}-differential-negative` }, message("analysis.negativeSource", "Source −")),
+          el("select", { id: `${namespace}-differential-negative`, "data-differential-source": "negativeId" })
+        ),
         el("div", { "data-selection-summary": true, class: "selection-summary" }, message("ui.noObjectSelected", "No object selected.")),
-        el("div", { class: "net-pick-row" },
+        el("div", { class: "net-pick-row", "data-differential-test-input": true },
           el("label", { for: analysisIds.inputP }, message("ui.inputPositive", "Input +")),
           el("select", { id: analysisIds.inputP, "data-net-select": "inputP" }),
           el("button", { type: "button", "data-pick-net": "inputP" }, message("ui.pick", "Pick"))
         ),
-        el("div", { class: "net-pick-row" },
+        el("div", { class: "net-pick-row", "data-differential-test-input": true },
           el("label", { for: analysisIds.inputN }, message("ui.inputNegative", "Input -")),
           el("select", { id: analysisIds.inputN, "data-net-select": "inputN" }),
           el("button", { type: "button", "data-pick-net": "inputN" }, message("ui.pick", "Pick"))
@@ -345,13 +409,17 @@ function buildTabShell<T extends object>(ui: UiBuilder<T>) {
           el("button", { type: "button", "data-pick-net": "outputN" }, message("ui.pick", "Pick"))
         ),
         el("div", { class: "analysis-actions" },
-          el("button", { type: "button", "data-analysis": "compute" },
-            message("ui.computeFormula", "Compute H(s), Z"),
-            el("sub", {}, "IN"),
-            message("ui.formulaSeparator", "(s), Z"),
-            el("sub", {}, "out"),
-            "(s)"
-          )
+          el("button", { type: "button", "data-analysis": "compute" }, message("analysis.runTransfer", "Compute H(s)")),
+          el("button", { type: "button", "data-analysis": "cancel", hidden: true }, message("analysis.stop", "Stop")),
+          el("button", { type: "button", "data-analysis": "zin" }, message("analysis.runZin", "Compute input impedance")),
+          el("button", { type: "button", "data-analysis": "zout" }, message("analysis.runZout", "Compute output impedance"))
+        ),
+        el("details", { "data-analysis-model": true, hidden: true },
+          el("summary", {}, message("analysis.smallSignal", "Small-signal models")),
+          el("p", { class: "analysis-note" }, message("analysis.smallSignalHint", "Leave a value blank for a device symbol, or enter the same symbol on multiple devices to assume matching.")),
+          el("p", { class: "analysis-note" }, message("analysis.parasiticHint", "Turning off ro assumes infinite output resistance. Turning off a capacitance or gmb omits that contribution.")),
+          el("label", {}, message("analysis.device", "Device"), el("select", { "data-analysis-model-device": true })),
+          el("div", { "data-analysis-model-parameters": true })
         ),
         el("div", {
           class: "analysis-progress",
@@ -365,12 +433,14 @@ function buildTabShell<T extends object>(ui: UiBuilder<T>) {
         ),
         el("div", { "data-analysis-diagnostics": true, class: "analysis-diagnostics" }),
         el("div", { class: "analysis-results" },
-          el("h3", {}, message("ui.transferFunction", "Transfer Function")),
+          el("h3", { "data-analysis-title": true }, message("ui.transferFunction", "Transfer Function")),
+          el("div", { "data-analysis-transfer-label": true }),
           el("output", { "data-analysis-transfer": true }),
-          el("h3", {}, message("ui.inputImpedance", "Input Impedance")),
-          el("output", { "data-analysis-zin": true }),
-          el("h3", {}, message("ui.outputImpedance", "Output Impedance")),
-          el("output", { "data-analysis-zout": true })
+          el("div", { "data-analysis-summary": true }),
+          el("h3", { "data-analysis-only": "normal" }, message("ui.inputImpedance", "Input Impedance")),
+          el("output", { "data-analysis-zin": true, "data-analysis-only": "normal" }),
+          el("h3", { "data-analysis-only": "normal" }, message("ui.outputImpedance", "Output Impedance")),
+          el("output", { "data-analysis-zout": true, "data-analysis-only": "normal" })
         )
       ),
       el("section", { class: "right-dock-panel netlist-panel", "data-right-panel": "netlist", role: "tabpanel", hidden: true },

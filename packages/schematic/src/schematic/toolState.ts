@@ -28,6 +28,7 @@ export type SchematicKeyboardShortcutIntent =
   | (SchematicKeyboardShortcutIntentBase & { kind: "delete-selected-or-begin-tool"; preventDefault: true; stopPropagation: false })
   | (SchematicKeyboardShortcutIntentBase & { kind: "temporary-delete-selected-or-begin-tool"; preventDefault: true; stopPropagation: false })
   | (SchematicKeyboardShortcutIntentBase & { kind: "open-instance-palette"; preventDefault: true; stopPropagation: false })
+  | (SchematicKeyboardShortcutIntentBase & { kind: "open-component-properties"; preventDefault: true; stopPropagation: false })
   | (SchematicKeyboardShortcutIntentBase & {
       kind: "begin-wire";
       preventDefault: true;
@@ -192,8 +193,8 @@ const DELETE_TOOL_ENTRY_STATUS: Record<DeleteToolMode, string> = {
   "temp-delete": "Temporary Delete mode: click a component or wire to toggle it, drag a box to toggle enclosed components and wires, Esc cancels."
 };
 const WIRE_TOOL_ENTRY_STATUS: Record<WireToolVariant, string> = {
-  signal: "Wire mode: click a pin, wire, or grid point to start. Double-click or press Enter to finish.",
-  wide: "Wide wire mode: click a pin, wire, or grid point to start. Double-click or press Enter to finish."
+  signal: "Wire mode: click a pin, wire, or grid point to start. Click a pin or wire to finish, or use double-click or Enter.",
+  wide: "Wide wire mode: click a pin, wire, or grid point to start. Click a pin or wire to finish, or use double-click or Enter."
 };
 const MOVE_BEHAVIOR_TOOL_ENTRY_STATUS: Record<MoveBehaviorToolEntryBehavior, string> = {
   stretch: "Stretch move: click an object or drag a box to move with connections. Esc cancels.",
@@ -246,6 +247,10 @@ export function projectSchematicKeyboardShortcut(
 
   if (key === "i") {
     return { kind: "open-instance-palette", preventDefault: true, stopPropagation: false };
+  }
+
+  if (key === "q" && mode === "select" && !modifierKey && !snapshot.shiftKey && !snapshot.altKey) {
+    return { kind: "open-component-properties", preventDefault: true, stopPropagation: false };
   }
 
   if (key === "w") {

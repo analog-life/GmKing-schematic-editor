@@ -14,9 +14,8 @@ import {
   batteryPlateStrokeWidth,
   batteryPlateSymbol,
   batterySymbol,
-  diffProbeFrameSymbol,
-  diffProbeStrokeWidth,
-  diffProbeSymbol,
+  differentialCurrentProbeFrame,
+  differentialCurrentProbeSymbol,
   controlledSourceSymbol,
   currentSourceArrowSymbol,
   currentSourceSymbol,
@@ -206,10 +205,10 @@ const SYMBOL_DEFINITIONS: Record<string, SymbolDefinition> = {
     accent: iprobeFrameSymbol,
     accentStrokeWidth: iprobeStrokeWidth
   },
-  diffProbe: {
-    body: diffProbeSymbol,
-    accent: diffProbeFrameSymbol,
-    accentStrokeWidth: diffProbeStrokeWidth
+  diffIProbe: {
+    body: differentialCurrentProbeSymbol,
+    accent: differentialCurrentProbeFrame,
+    accentStrokeWidth: iprobeStrokeWidth
   },
   plus: {
     body: plusSymbol,

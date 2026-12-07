@@ -1,7 +1,7 @@
 /** Names for catalog objects and fixed parameter choices at the UI boundary. */
 export const COMPONENT_NAMES_ZH: Readonly<Record<string, string>> = {
   gnd: "接地", vdd: "电源", voltageSource: "电压源", currentSource: "电流源",
-  battery: "电池", iprobe: "电流探针", diffProbe: "差分探针",
+  battery: "电池", iprobe: "电流探针", diffIProbe: "差分电流探针",
   resistor: "电阻", capacitor: "电容", inductor: "电感", diode: "二极管", impedance: "阻抗",
   switch: "开关", spntSwitch: "单刀多掷开关", transmissionGate: "传输门",
   opAmp: "运算放大器", comparator: "比较器", diffAmp: "差分放大器",

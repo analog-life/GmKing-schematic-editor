@@ -1,5 +1,8 @@
 import type { ComponentInstance, ComponentType } from "../types";
 
+export const BRANCH_CURRENT_MODELS = ["resistor", "capacitor", "inductor", "impedance", "voltageSource", "currentSource",
+  "currentProbe", "vcvs", "vccs", "cccs", "ccvs"];
+
 export type AnalysisModel =
   | "ground"
   | "resistor"
@@ -8,6 +11,8 @@ export type AnalysisModel =
   | "impedance"
   | "voltageSource"
   | "currentSource"
+  | "currentProbe"
+  | "differentialCurrentProbe"
   | "vcvs"
   | "vccs"
   | "cccs"
@@ -38,8 +43,8 @@ export const COMPONENT_ANALYSIS_REGISTRY = {
   voltageSource: { model: "voltageSource" },
   currentSource: { model: "currentSource" },
   battery: { model: "voltageSource" },
-  iprobe: { model: "annotation" },
-  diffProbe: { model: "annotation" },
+  iprobe: { model: "currentProbe" },
+  diffIProbe: { model: "differentialCurrentProbe" },
   plus: { model: "annotation" },
   multiply: { model: "annotation" },
   adc: { model: "annotation" },

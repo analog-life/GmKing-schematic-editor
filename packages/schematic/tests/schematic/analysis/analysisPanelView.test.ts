@@ -91,6 +91,10 @@ class FakeElement {
     return node;
   }
 
+  append(...nodes: Array<FakeNode | string>) {
+    nodes.forEach(node => this.appendChild(typeof node === "string" ? this.ownerDocument.createTextNode(node) : node));
+  }
+
   replaceChildren(...nodes: FakeNode[]) {
     this.childNodes.forEach((node) => {
       node.parent = null;
@@ -149,6 +153,7 @@ function matchesSelector(element: FakeElement, selector: string) {
 }
 
 function matchesSingleSelector(element: FakeElement, selector: string) {
+  if (/^[a-z]+$/.test(selector)) return element.tagName === selector;
   const dataAttribute = selector.match(/^\[data-([a-z-]+)(?:=(["'])(.*?)\2)?\]$/);
   if (!dataAttribute) return false;
   const key = datasetKey(dataAttribute[1]);
@@ -257,6 +262,9 @@ function createOutputRoot(outputs: Partial<Record<OutputKey, boolean>> = {}) {
   const transfer = includeOutput.transfer ? createOutput(root.ownerDocument, "analysisTransfer") : null;
   const zin = includeOutput.zin ? createOutput(root.ownerDocument, "analysisZin") : null;
   const zout = includeOutput.zout ? createOutput(root.ownerDocument, "analysisZout") : null;
+  const summary = root.ownerDocument.createElement("div");
+  summary.dataset.analysisSummary = "";
+  root.appendChild(summary);
 
   [transfer, zin, zout].forEach((output) => {
     if (output) root.appendChild(output);
@@ -266,9 +274,48 @@ function createOutputRoot(outputs: Partial<Record<OutputKey, boolean>> = {}) {
     root: asHTMLElement(root),
     transfer,
     zin,
-    zout
+    zout, summary
   };
 }
+
+describe("modal and loop results", () => {
+  it("renders CMRR with an absolute value, infinity, or the undefined explanation", () => {
+    const { root, summary } = createOutputRoot();
+    const result: AnalysisResult = {
+      ok: true, diagnostics: [],
+      differentialResults: { differential: failureResult(), common: failureResult() }
+    };
+    for (const [cmrr, expected] of [
+      [{ status: "finite", expression: "-2", tex: "-2" }, "\\log_{10}\\left|-2\\right|"],
+      [{ status: "infinite" }, "=\\infty"],
+      [{ status: "undefined" }, "both differential-output gains are zero"]
+    ] as const) {
+      renderAnalysisResultOutput(root, { ...result, cmrr }, "transfer");
+      const rejection = summary.querySelector("[data-analysis-cmrr]");
+      expect(rejection?.dataset.analysisCmrr).toBe(cmrr.status);
+      expect(rejection?.textContent).toContain(expected);
+    }
+  });
+
+  it("reports the sweep range, both crossing types, and diagnostics", () => {
+    const { root, summary } = createOutputRoot();
+    renderAnalysisResultOutput(root, {
+      ok: true, diagnostics: [], transferTex: "T", loopMode: "single",
+      loopSweep: {
+        startHz: 10, stopHz: 1e6, samples: [],
+        unityCrossings: [{ frequencyHz: 25, phaseMarginDeg: 88 }, { frequencyHz: 100, phaseMarginDeg: 172 }],
+        phaseCrossings: [{ frequencyHz: 222, gainMarginDb: -6 }],
+        diagnostics: ["Multiple loop crossings found."]
+      }
+    }, "transfer");
+    const sweep = summary.querySelector("[data-analysis-loop-sweep-result]")!;
+    expect(sweep.textContent).toContain("10 – 1000000 Hz");
+    expect(sweep.querySelectorAll("tr")).toHaveLength(4);
+    expect(sweep.textContent).toContain("88°");
+    expect(sweep.textContent).toContain("-6 dB");
+    expect(sweep.textContent).toContain("Multiple loop crossings found.");
+  });
+});
 
 function createOutput(document: FakeDocument, datasetKeyName: string) {
   const output = document.createElement("output");

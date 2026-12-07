@@ -216,7 +216,7 @@ describe("structural netlist", () => {
     }));
   });
 
-  it("defaults a 3-terminal MOS bulk to its source and exposes supply ports", () => {
+  it("defaults a 3-terminal NMOS bulk to ground and exposes supply ports", () => {
     const vdd = fixtureComponent("vdd", "VDD1", 300, 40);
     const nmos = fixtureComponent("nmos", "M1", 300, 120);
     nmos.values["mos:w"] = "1u";
