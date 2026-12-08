@@ -25,6 +25,6 @@ The Web workspace defaults to localStorage; pass `{ workspace }` for host storag
 
 Use editor commands or `transact` for edits and `createSchematicDocument` for new circuits. Stable pin and wire connection IDs determine connectivity; equal coordinates alone do not connect objects. Edits support Undo/Redo. Save status is `pending`, `saved`, or `failed`; await asynchronous persistence before treating content as durable.
 
-The single-sheet format identifier remains `adc-helper/schematic`. Hierarchical projects use a separate v2 project package. Use the current codecs when reading and writing either format. The default symbol template is Razavi; Abidi is reserved and unavailable. Switch/SPNT symbols have no symbolic-analysis model.
+The single-sheet format identifier remains `adc-helper/schematic`. Hierarchical projects use a separate v2 project package. Use the current codecs when reading and writing either format. Switch/SPNT symbols have no symbolic-analysis model.
 
 MIT © 2026 RarityBrown. Third-party dependencies retain their licenses.

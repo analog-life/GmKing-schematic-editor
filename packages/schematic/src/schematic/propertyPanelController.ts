@@ -1,6 +1,6 @@
 import { NOTE_ANCHORS } from "./types";
 import { COMPONENT_SCALES, type ComponentScale } from "./componentScaleModel";
-import { componentName, messageText, parameterLabel, schematicLanguage, uiFormat } from "./schematicI18n";
+import { componentName, messageText, parameterLabel, schematicLanguage, t, uiFormat } from "./schematicI18n";
 import { localizeSchematicStatus } from "./schematicUiText";
 import { DEFAULT_NOTE_TEXT_COLOR } from "./notes/noteAppearance";
 import {
@@ -13,8 +13,7 @@ import type {
   GainPolarity,
   OperatorPinMode,
   SchematicNoteAnchor,
-  WireEndpointMarker,
-  WireLineWidth
+  WireEndpointMarker
 } from "./types";
 import { DEFAULT_COMPONENT_COLOR } from "./componentPropertyModel";
 import { DEFAULT_NETWORK_COLOR } from "./networkColorModel";
@@ -92,7 +91,8 @@ export interface SchematicPropertyPanelControllerCallbacks {
   onNetworkColorInput?: (value: string) => void;
   onNetworkColorCommit?: (value: string) => void;
   onNetworkColorCancel?: () => void;
-  onWireLineWidthChange?: (value: WireLineWidth) => void;
+  onWireStrokeWidthChange?: (value: string) => void;
+  onReferenceFontSizeChange?: (value: string) => void;
   onWireStartMarkerChange?: (value: WireEndpointMarker) => void;
   onWireEndMarkerChange?: (value: WireEndpointMarker) => void;
   onWireDigitalSlashChange?: (visible: boolean) => void;
@@ -133,6 +133,7 @@ export interface SchematicPropertyPanelControllerCallbacks {
   onTrianglePinsCommit?: (edge: TriangleEdge, value: string) => void;
   onTrianglePinsCancel?: (edge: TriangleEdge) => void;
   onComponentVariantChange?: (value: string) => void;
+  onShortPinChange?: (enabled: boolean) => void;
   onComponentScaleChange?: (value: ComponentScale) => void;
   onComponentClockChange?: (value: ComponentClock) => void;
   onComponentDffSettingChange?: (
@@ -213,8 +214,8 @@ type PropertyPanelElements = {
   networkColorRow: HTMLElement | null;
   networkColorInput: HTMLInputElement | null;
   networkColorSwatches: NodeListOf<HTMLButtonElement>;
-  wireLineWidthRow: HTMLElement | null;
-  wireLineWidthControl: HTMLElement | null;
+  wireStrokeWidthRow: HTMLElement | null;
+  wireStrokeWidthInput: HTMLInputElement | null;
   wireStartMarkerRow: HTMLElement | null;
   wireStartMarkerControl: HTMLElement | null;
   wireEndMarkerRow: HTMLElement | null;
@@ -271,6 +272,8 @@ type PropertyPanelElements = {
   variantLabel: HTMLElement;
   variantSelect: HTMLSelectElement;
   variantSegmented: HTMLElement;
+  shortPinRow?: HTMLElement;
+  shortPinSegmented?: HTMLElement;
   scaleRow: HTMLElement;
   scaleSegmented: HTMLElement;
   clockRow: HTMLElement;
@@ -322,6 +325,8 @@ interface BoundPropertyInput {
 const PROPERTY_EDIT_SELECTOR = [
   "[data-property-vsource-field]",
   "[data-property-ref]",
+  "[data-property-ref-size]",
+  "[data-property-wire-stroke-width]",
   "[data-property-value]",
   "[data-property-note-font-size]",
   "[data-property-net-label]",
@@ -345,8 +350,7 @@ export class SchematicPropertyPanelController {
   private readonly dirtyColorInputs = new WeakSet<HTMLInputElement>();
   private componentIdentity: {
     container: HTMLElement;
-    refRow: HTMLElement;
-    labelRow: HTMLElement;
+    rows: Element[];
     refInput: HTMLInputElement;
     labelVisibilityInput: HTMLInputElement;
   } | null = null;
@@ -423,8 +427,8 @@ export class SchematicPropertyPanelController {
     const networkColorRow = this.root.querySelector<HTMLElement>("[data-property-network-color-row]");
     const networkColorInput = this.root.querySelector<HTMLInputElement>("[data-property-network-color]");
     const networkColorSwatches = this.root.querySelectorAll<HTMLButtonElement>("[data-network-color-swatch]");
-    const wireLineWidthRow = this.root.querySelector<HTMLElement>("[data-property-wire-line-width-row]");
-    const wireLineWidthControl = this.root.querySelector<HTMLElement>("[data-property-wire-line-width]");
+    const wireStrokeWidthRow = this.root.querySelector<HTMLElement>("[data-property-wire-stroke-width-row]");
+    const wireStrokeWidthInput = this.root.querySelector<HTMLInputElement>("[data-property-wire-stroke-width]");
     const wireStartMarkerRow = this.root.querySelector<HTMLElement>("[data-property-wire-start-marker-row]");
     const wireStartMarkerControl = this.root.querySelector<HTMLElement>("[data-property-wire-start-marker]");
     const wireEndMarkerRow = this.root.querySelector<HTMLElement>("[data-property-wire-end-marker-row]");
@@ -524,10 +528,8 @@ export class SchematicPropertyPanelController {
     if (!empty || !componentForm || !couplingForm || !couplingPair || !couplingExistingFields || !couplingCoefficientInput || !couplingLabelModeControl || !couplingShowLabelInput || !couplingShowArcInput || !couplingShowCoreInput || !couplingColorInput || !couplingCreateButton || !noteForm || !cellRow || !cellSelect || !refInput || !labelVisibilityInput || !componentColorRow || !componentColorInput || !gainPolarityRow || !gainPolarityControl || gainPolarityButtons.length !== 3 || !valueRow || !valueLabel || !valueInput || !valueUnit || !inductorFields || !inductorTapControl || !inductorDotControl || !inductorCouplingList || !inductorAddCouplingButton || !timeDomainRow || !timeDomainControl || timeDomainButtons.length !== 2 || !variantRow || !variantLabel || !variantSelect || !variantSegmented || !clockRow || !clockSelect || !clockSegmented || dffRows.length !== 5 || !filterKindRow || !filterKindSelect || !mosPinsRow || !mosPinsSegmented || !mosArrowRow || !mosArrowSegmented || !transistorCircleRow || !transistorCircleControl || transistorCircleButtons.length !== 2 || !pinVisibilityRow || !noteBackgroundRow || !noteBackgroundInput || !noteFontSizeRow || !noteFontSizeInput || !noteAnchor || !noteTextRow || !noteText) {
       return null;
     }
-    const refRow = refInput.closest<HTMLElement>(".property-row");
-    const labelRow = labelVisibilityInput.closest<HTMLElement>(".property-row");
-    if (identityFields && refRow && labelRow) {
-      this.componentIdentity = { container: identityFields, refRow, labelRow, refInput, labelVisibilityInput };
+    if (identityFields && !cachedIdentity) {
+      this.componentIdentity = { container: identityFields, rows: Array.from(identityFields.children), refInput, labelVisibilityInput };
     }
     if (!noteFillEnabledInput || !noteFillOpacityInput || !noteTextDivider) return null;
     return {
@@ -554,8 +556,8 @@ export class SchematicPropertyPanelController {
       networkColorRow,
       networkColorInput,
       networkColorSwatches,
-      wireLineWidthRow,
-      wireLineWidthControl,
+      wireStrokeWidthRow,
+      wireStrokeWidthInput,
       wireStartMarkerRow,
       wireStartMarkerControl,
       wireEndMarkerRow,
@@ -612,6 +614,8 @@ export class SchematicPropertyPanelController {
       variantLabel,
       variantSelect,
       variantSegmented,
+      shortPinRow: this.root.querySelector<HTMLElement>("[data-property-short-pin-row]") ?? undefined,
+      shortPinSegmented: this.root.querySelector<HTMLElement>("[data-property-short-pin]") ?? undefined,
       scaleRow,
       scaleSegmented,
       clockRow,
@@ -659,7 +663,7 @@ export class SchematicPropertyPanelController {
     if (elements.netForm) elements.netForm.hidden = true;
     if (elements.netNameRow) elements.netNameRow.hidden = true;
     if (elements.networkColorRow) elements.networkColorRow.hidden = true;
-    if (elements.wireLineWidthRow) elements.wireLineWidthRow.hidden = true;
+    if (elements.wireStrokeWidthRow) elements.wireStrokeWidthRow.hidden = true;
     if (elements.wireStartMarkerRow) elements.wireStartMarkerRow.hidden = true;
     if (elements.wireEndMarkerRow) elements.wireEndMarkerRow.hidden = true;
     if (elements.wireDigitalSlashRow) elements.wireDigitalSlashRow.hidden = true;
@@ -679,6 +683,7 @@ export class SchematicPropertyPanelController {
     elements.gainPolarityRow.hidden = true;
     if (elements.differentialOutputsRow) elements.differentialOutputsRow.hidden = true;
     elements.variantRow.hidden = true;
+    if (elements.shortPinRow) elements.shortPinRow.hidden = true;
     elements.scaleRow.hidden = true;
     elements.clockRow.hidden = true;
     elements.dffRows.forEach((row) => {
@@ -763,14 +768,9 @@ export class SchematicPropertyPanelController {
       );
     }
     if (network.wire) {
-      if (elements.wireLineWidthRow && elements.wireLineWidthControl) {
-        elements.wireLineWidthRow.hidden = false;
-        this.syncSegmentedButtons(
-          elements.wireLineWidthControl,
-          WIRE_LINE_WIDTH_OPTIONS,
-          network.wire.lineWidth,
-          "propertyWireLineWidthValue"
-        );
+      if (elements.wireStrokeWidthRow && elements.wireStrokeWidthInput) {
+        elements.wireStrokeWidthRow.hidden = false;
+        this.syncTextAggregate(elements.wireStrokeWidthInput, network.wire.strokeWidth, String);
       }
       if (elements.wireStartMarkerRow && elements.wireStartMarkerControl) {
         elements.wireStartMarkerRow.hidden = false;
@@ -890,8 +890,8 @@ export class SchematicPropertyPanelController {
       : null;
     if (identity) {
       if (component.libraryShape) identity.container.replaceChildren();
-      else if (!identity.container.contains(identity.refRow)) {
-        identity.container.replaceChildren(identity.refRow, identity.labelRow);
+      else if (!identity.container.childElementCount) {
+        identity.container.replaceChildren(...identity.rows);
       }
     } else {
       const refRow = elements.refInput.closest<HTMLElement>(".property-row");
@@ -900,6 +900,10 @@ export class SchematicPropertyPanelController {
       if (labelVisibilityRow) labelVisibilityRow.hidden = !!component.libraryShape;
     }
     this.syncTextAggregate(elements.refInput, component.ref);
+    const refSizeRow = this.root.querySelector<HTMLElement>("[data-property-ref-size-row]");
+    const refSize = refSizeRow?.querySelector<HTMLInputElement>("[data-property-ref-size]");
+    if (refSizeRow) refSizeRow.hidden = !component.refFontSize;
+    if (refSize && component.refFontSize) this.syncTextAggregate(refSize, component.refFontSize);
     this.syncCheckboxAggregate(elements.labelVisibilityInput, component.labelVisible);
     if (elements.valueVisibilityRow) {
       elements.valueVisibilityRow.hidden = component.valueVisible === undefined;
@@ -981,6 +985,12 @@ export class SchematicPropertyPanelController {
       button.ariaPressed = String(selected);
     });
 
+    const variantGroup = elements.componentForm.querySelector(
+      `[data-property-component-group="${component.variantInSymbolGroup ? "symbol" : "parameters"}"]`
+    );
+    if (variantGroup && elements.variantRow.parentElement !== variantGroup) {
+      variantGroup.insertBefore(elements.variantRow, variantGroup.children[1] ?? null);
+    }
     elements.variantRow.hidden = !!component.mosView || !component.variants;
     if (component.variants) {
       const variantLabel = component.variants.label ?? "View";
@@ -1004,6 +1014,17 @@ export class SchematicPropertyPanelController {
         "propertyVariantValue"
       );
     }
+    if (elements.shortPinRow && elements.shortPinSegmented) {
+      elements.shortPinRow.hidden = !component.shortPin;
+      if (component.shortPin) this.syncSegmentedButtons(elements.shortPinSegmented,
+        [{ value: "false", label: t("ui.off", "Off") }, { value: "true", label: t("ui.on", "On") }],
+        aggregateIsUniform(component.shortPin) ? { state: "uniform", value: String(component.shortPin.value) } : component.shortPin,
+        "propertyShortPinValue");
+    }
+    const sizeGroup = elements.componentForm.querySelector(
+      `[data-property-component-group="${component.libraryShape ? "dimensions" : "basic"}"]`
+    );
+    if (sizeGroup && elements.scaleRow.parentElement !== sizeGroup) sizeGroup.append(elements.scaleRow);
     elements.scaleRow.hidden = !component.scale;
     if (component.scale) this.syncSegmentedButtons(elements.scaleSegmented,
       component.scale.options.map(option => ({ value: option.id, label: option.label })), component.scale.value, "propertyScaleValue");
@@ -1152,6 +1173,8 @@ export class SchematicPropertyPanelController {
     inductor: SchematicPropertyPanelInductorInput | undefined
   ) {
     elements.inductorFields.hidden = !inductor;
+    const dotRow = elements.inductorDotControl.closest<HTMLElement>("[data-property-inductor-dot-row]");
+    if (dotRow) dotRow.hidden = !inductor;
     if (!inductor) return;
     this.syncSegmentedButtons(
       elements.inductorTapControl,
@@ -1567,6 +1590,8 @@ export class SchematicPropertyPanelController {
         commit: callbacks.onComponentRefCommit ?? callbacks.onComponentRefChange,
         cancel: callbacks.onComponentRefCancel
       },
+      "data-property-ref-size": { kind: "text", commit: callbacks.onReferenceFontSizeChange },
+      "data-property-wire-stroke-width": { kind: "text", commit: callbacks.onWireStrokeWidthChange },
       "data-property-value": {
         kind: "text",
         start: callbacks.onComponentValueEditStart,
@@ -1864,13 +1889,6 @@ export class SchematicPropertyPanelController {
       }
       return;
     }
-    const wireLineWidthButton = this.closestInRoot<HTMLButtonElement>(event, "[data-property-wire-line-width-value]");
-    if (wireLineWidthButton && !wireLineWidthButton.disabled) {
-      event.preventDefault();
-      const lineWidth = wireLineWidthButton.dataset.propertyWireLineWidthValue;
-      if (isWireLineWidth(lineWidth)) this.callbacks.onWireLineWidthChange?.(lineWidth);
-      return;
-    }
     const wireStartMarkerButton = this.closestInRoot<HTMLButtonElement>(event, "[data-property-wire-start-marker-value]");
     if (wireStartMarkerButton && !wireStartMarkerButton.disabled) {
       event.preventDefault();
@@ -1898,6 +1916,12 @@ export class SchematicPropertyPanelController {
     if (thickGateButton && !thickGateButton.disabled) {
       event.preventDefault();
       this.callbacks.onComponentMosThickGateChange?.(thickGateButton.dataset.propertyMosThickGateValue === "true");
+      return;
+    }
+    const shortPinButton = this.closestInRoot<HTMLButtonElement>(event, "[data-property-short-pin-value]");
+    if (shortPinButton && !shortPinButton.disabled) {
+      event.preventDefault();
+      this.callbacks.onShortPinChange?.(shortPinButton.dataset.propertyShortPinValue === "true");
       return;
     }
     const transistorCircleButton = this.closestInRoot<HTMLButtonElement>(event, "[data-property-transistor-circle-value]");
@@ -2052,15 +2076,6 @@ const WIRE_ENDPOINT_MARKER_OPTIONS = [
   { value: "circle", label: "Circle" }
 ] as const;
 
-const WIRE_LINE_WIDTH_OPTIONS = [
-  { value: "a", label: "a" },
-  { value: "2a", label: "2a" }
-] as const;
-
 function isWireEndpointMarker(value: string | undefined): value is WireEndpointMarker {
   return value === "default" || value === "arrow" || value === "circle";
-}
-
-function isWireLineWidth(value: string | undefined): value is WireLineWidth {
-  return value === "a" || value === "2a";
 }

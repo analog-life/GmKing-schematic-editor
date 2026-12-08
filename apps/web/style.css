@@ -7,9 +7,61 @@
 
 :root[data-effective-theme="dark"] {
   color-scheme: dark;
-  --page-background: #181713;
-  --page-text: #e8e4dc;
-  --page-link: #a8d7ff;
+  /* Dark palette shared in appearance with the standalone S-Parameter Viewer. */
+  --surface-app: oklch(0.19 0.015 250);
+  --surface-chrome: oklch(0.22 0.016 250);
+  --surface-raised: oklch(0.255 0.017 250);
+  --surface-hover: oklch(0.3 0.018 250);
+  --surface-active: oklch(0.34 0.035 60);
+  --text-primary: oklch(0.92 0.01 240);
+  --text-secondary: oklch(0.72 0.018 245);
+  --border-subtle: oklch(0.34 0.018 250);
+  --border-strong: oklch(0.45 0.02 250);
+  --accent: oklch(0.73 0.12 58);
+  --focus: oklch(0.76 0.11 230);
+  --chart-bg: oklch(0.215 0.014 250);
+  --shadow-menu: 0 12px 32px oklch(0.08 0.015 250 / 0.45);
+  --page-background: var(--surface-app);
+  --page-text: var(--text-primary);
+  --page-link: var(--accent);
+}
+
+:root[data-effective-theme="dark"] #app .schematic-shell {
+  --schematic-paper: var(--chart-bg);
+  --schematic-ink: var(--text-primary);
+  --schematic-muted: var(--text-secondary);
+  --schematic-border: var(--border-strong);
+  --schematic-soft-rule: var(--border-subtle);
+  --schematic-focus: var(--focus);
+  --schematic-ui-panel: var(--surface-raised);
+  --schematic-ui-hover: var(--surface-hover);
+  --schematic-ui-active: var(--surface-active);
+  --schematic-ui-line: var(--border-subtle);
+  --schematic-ui-ink: var(--text-primary);
+  --schematic-ui-muted: var(--text-secondary);
+  --schematic-ui-input: var(--surface-chrome);
+  --schematic-ui-selected: var(--surface-active);
+}
+
+:root[data-effective-theme="dark"] #app .schematic-shell :is(.schematic-toolbar, .schematic-document-tabs, .netlist-code) {
+  background: var(--surface-chrome);
+}
+
+:root[data-effective-theme="dark"] #app .schematic-shell :is(
+  .property-segmented button[aria-pressed="true"], .schematic-sidebar-tab.is-active, .schematic-toolbar button.is-active
+) {
+  color: var(--accent);
+}
+
+:root[data-effective-theme="dark"] .schematic-context-menu {
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-menu);
+}
+
+:root[data-effective-theme="dark"] .schematic-context-menu button:is(:hover, :focus-visible) {
+  background: var(--surface-hover);
 }
 
 html, body {

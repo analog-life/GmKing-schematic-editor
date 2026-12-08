@@ -2,7 +2,7 @@ import { COMPONENT_CATALOG, getComponentVariants } from "../../../src/schematic/
 import type { ComponentInstance, ComponentType } from "../../../src/schematic/types";
 
 /** Shared visual-regression matrix; excludes document metadata and host state. */
-export function symbolTemplateCases(type: ComponentType): ComponentInstance[] {
+export function componentArtworkCases(type: ComponentType): ComponentInstance[] {
   const definition = COMPONENT_CATALOG[type];
   const variants = getComponentVariants(type);
   return (variants.length ? variants.map(variant => variant.id) : [undefined]).flatMap(variantId =>

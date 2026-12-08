@@ -54,23 +54,27 @@ describe("renderSchematicTabShell", () => {
     expect(shell).toContain('aria-label="New schematic"');
   });
 
-  it("places accessible Import, Paste, and Export controls in order after the new-tab button", () => {
+  it("places accessible Import, Paste, Export and Copy controls after the new-tab button", () => {
     const shell = renderSchematicTabShell();
     const createIndex = shell.indexOf("data-schematic-document-new");
     const importIndex = shell.indexOf("data-schematic-document-import");
     const pasteIndex = shell.indexOf("data-schematic-document-paste");
     const exportIndex = shell.indexOf("data-schematic-document-export");
+    const copyIndex = shell.indexOf("data-schematic-document-copy");
 
     expect(createIndex).toBeGreaterThan(-1);
     expect(importIndex).toBeGreaterThan(createIndex);
     expect(pasteIndex).toBeGreaterThan(importIndex);
     expect(exportIndex).toBeGreaterThan(pasteIndex);
+    expect(copyIndex).toBeGreaterThan(exportIndex);
     const importButton = shell.match(/<button[^>]+data-schematic-document-import[^>]*>/)?.[0];
     expect(importButton).toContain('aria-label="Import schematic"');
     expect(importButton).toContain('title="Import schematic"');
     const pasteButton = shell.match(/<button[^>]+data-schematic-document-paste[^>]*>/)?.[0];
     expect(pasteButton).toContain('aria-label="Paste schematic JSON from clipboard into a new tab"');
     expect(pasteButton).toContain('title="Paste schematic JSON from clipboard into a new tab"');
+    const copyButton = shell.match(/<button[^>]+data-schematic-document-copy[^>]*>/)?.[0];
+    expect(copyButton).toContain('aria-label="Copy this tab&#39;s schematic JSON to clipboard"');
     const dialogId = shell.match(/data-schematic-document-export[^>]*aria-label="Export schematic"[^>]*aria-haspopup="dialog" aria-controls="([^"]+)"/)?.[1];
     expect(dialogId).toBeTruthy();
     expect(shell).toContain(`<dialog class="schematic-dialog schematic-document-export-dialog" id="${dialogId}"`);
@@ -242,12 +246,13 @@ describe("renderSchematicTabShell", () => {
     const options = shell.match(/<dialog[^>]+data-schematic-options-dialog[^>]*>[\s\S]*?<\/dialog>/)?.[0];
     expect(optionsId).toBeTruthy();
     expect(options).toContain(`id="${optionsId}"`);
-    expect([...options!.matchAll(/<select[^>]*? (data-schematic-[\w-]+|data-netlist-process|data-symbol-template)(?=[ >])/g)].map(match => match[1])).toEqual([
+    expect([...options!.matchAll(/<select[^>]*? (data-schematic-[\w-]+|data-netlist-process)(?=[ >])/g)].map(match => match[1])).toEqual([
       "data-schematic-language-select", "data-schematic-theme-select", "data-schematic-text-font",
-      "data-netlist-process", "data-symbol-template", "data-schematic-wire-crossings", "data-schematic-wire-angle"
+      "data-netlist-process", "data-schematic-wire-crossings",
+      "data-schematic-line-ends", "data-schematic-junction-size", "data-schematic-wire-angle"
     ]);
     expect(shell).toContain('class="schematic-sidebar-heading">Schematic Editor</h2>');
-    expect(shell.match(/<select[^>]+data-symbol-template/g)).toHaveLength(1);
+    expect(shell).not.toContain("data-symbol-template");
   });
 
   it("defaults to English and follows the system theme with both overrides available", () => {

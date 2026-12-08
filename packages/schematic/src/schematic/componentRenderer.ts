@@ -14,6 +14,7 @@ import { quadraticArcSymbol } from "./symbols/arcSymbols";
 import { polylineFrameSymbol } from "./symbols/polylineSymbols";
 import { circleAxisPoints } from "./circleComponentModel";
 import { isLibraryShapeType, isOpenLibraryShapeType, isVertexLibraryShapeType } from "./libraryShapeStyleModel";
+import { lineEndAttrs } from "./lineDisplay";
 import { t } from "./schematicI18n";
 import { TRIANGLE_VERTICES } from "./triangleComponentModel";
 import { SCHEMATIC_FONT_STACK } from "./schematicFont";
@@ -234,7 +235,8 @@ function componentCellAttrsFromModel(model: ReturnType<typeof resolveComponentVi
       stroke: model.isAnnotation ? "none" : model.color,
       strokeWidth: model.symbolStrokeWidth,
       strokeDasharray: model.symbolStrokeDasharray ?? "none",
-      ...(model.def.type === "polyline" || model.def.type === "polygon" ? { strokeLinejoin: "round" } : {}),
+      ...(isOpenLibraryShapeType(model.def.type) ? lineEndAttrs(model.lineEnds)
+        : model.def.type === "polygon" ? { strokeLinejoin: "round" } : {}),
       opacity: model.symbolOpacity,
       cursor: model.preview ? "default" : "move",
       pointerEvents: model.preview ? "none" : "auto"
@@ -376,7 +378,7 @@ function componentCellAttrsFromModel(model: ReturnType<typeof resolveComponentVi
       dominantBaseline: model.refLabelAttrs.refLabel.dominantBaseline,
       fontStyle: "italic",
       fontWeight: 700,
-      fontSize: REF_LABEL_FONT_SIZE
+      fontSize: model.refLabelValueFontSize
     },
     refLabelValueTail: {
       ...model.refLabelAttrs.refLabelValueTail,
@@ -384,7 +386,7 @@ function componentCellAttrsFromModel(model: ReturnType<typeof resolveComponentVi
       dominantBaseline: model.refLabelAttrs.refLabel.dominantBaseline,
       fontStyle: "normal",
       fontWeight: 700,
-      fontSize: REF_LABEL_TAIL_FONT_SIZE
+      fontSize: model.refLabelTailFontSize
     },
     refLabelValue: {
       text: showOrdinaryRefLabel ? model.refLabelAttrs.refLabelValue.text : "",

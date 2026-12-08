@@ -1,4 +1,3 @@
-import type { SymbolTemplateContext } from "./symbolTemplateModel";
 import type { ProcessId } from "./netlist/profiles";
 import type { SchematicTextFont } from "./schematicFont";
 
@@ -111,6 +110,8 @@ export interface PinDef {
   role: PinRole;
   x: number;
   y: number;
+  /** Local direction from this terminal toward its symbol. */
+  approach?: Point;
 }
 
 export interface ComponentVariantDef {
@@ -127,6 +128,8 @@ export interface ComponentVariantDef {
 export interface ComponentDef {
   /** Scale of resolved geometry relative to the catalog artwork. */
   geometryScale?: number;
+  /** Resolved lead paths in the original artwork coordinate system. */
+  shortLeadPaths?: { path: string; accentPath: string; pinMarksPath: string };
   type: ComponentType;
   label: string;
   hotLabel: string;
@@ -195,6 +198,7 @@ export interface WireAppearance {
   variant: WireVariant;
   color?: string;
   lineWidth?: WireLineWidth;
+  strokeWidth?: number;
   startMarker?: WireEndpointMarker;
   endMarker?: WireEndpointMarker;
   digitalSlash?: boolean;
@@ -285,7 +289,7 @@ export interface InductorCoupling {
 }
 
 /** Durable schematic content. */
-export interface SchematicContent extends SymbolTemplateContext {
+export interface SchematicContent {
   display?: SchematicDisplaySettings;
   netlistProcess?: ProcessId;
   components: ComponentInstance[];
@@ -301,6 +305,8 @@ export interface SchematicContent extends SymbolTemplateContext {
 
 export interface SchematicDisplaySettings {
   wireCrossings?: "plain" | "hop";
+  lineEnds?: "round" | "square";
+  junctionSize?: "small" | "medium" | "large";
   textFont?: SchematicTextFont;
 }
 

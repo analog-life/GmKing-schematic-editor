@@ -97,6 +97,8 @@ const STATUS_ZH: Readonly<Record<string, string>> = {
   "The selected objects do not all support this property.": "部分所选对象不支持此属性。",
   "Property edit cancelled.": "已取消属性编辑。",
   "Voltage source setting updated.": "已更新电压源设置。",
+  "Short pins updated.": "已更新短引脚。",
+  "The short pin change would alter existing connections.": "调整短引脚会改变现有连接，已取消。",
   "Component size updated.": "已更新器件尺寸。",
   "Wire started from a connection. Click a pin or wire to finish, or double-click on the grid.": "已从连接点起线。单击引脚或导线完成，悬空端点双击完成。",
   "Wire needs at least two distinct points.": "导线至少需要两个不同的点。",
@@ -185,6 +187,7 @@ const STATUS_ZH: Readonly<Record<string, string>> = {
 };
 
 const STATUS_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^The short pin change conflicts with another net at (.+)\.$/, "短引脚在 $1 与其他网络冲突，已取消。"],
   [/^Switched to (.+)\. Move over the canvas and click to place the copied objects\.$/, "已切换到 $1。将指针移到画布上，点击放置复制的对象。"],
   [/^Moved (\d+) object\(s\) to (.+)\.$/, "已将 $1 个对象移到「$2」。"],
   [/^(\d+) shapes? updated\.$/, "已更新 $1 个图形。"],
@@ -238,7 +241,6 @@ const STATUS_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^Could not copy selected schematic JSON: (.+)$/, "无法复制选区 JSON：$1"],
   [/^Could not export selected schematic PNG: (.+)$/, "无法导出选区 PNG：$1"],
   [/^Switched to (.+)\.$/, "已切换到 $1。"],
-  [/^Symbol template: (.+)\.$/, "符号模板：$1。"],
   [/^Selected (.+)\. M\/stretch move pulls attached wires; Shift-click adds; Ctrl-click deselects\.$/,
     "已选择 $1。M 拉伸移动会带动相连导线，Shift 点击加选，Ctrl 点击取消选择。"],
   [/^Selected (.+)\. Shift\+M\/move-only leaves attached wires in place; Shift-click adds; Ctrl-click deselects\.$/,

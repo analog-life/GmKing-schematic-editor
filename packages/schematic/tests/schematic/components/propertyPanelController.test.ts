@@ -287,7 +287,7 @@ function normalizePanelInput(input: any): SchematicPropertyPanelInput {
             : aggregate(input.network.color.value),
         wire: input.network.wire
           ? {
-              lineWidth: aggregate(input.network.wire.lineWidth),
+              strokeWidth: aggregate(input.network.wire.strokeWidth),
               startMarker: aggregate(input.network.wire.startMarker),
               endMarker: aggregate(input.network.wire.endMarker),
               digitalSlash: aggregate(input.network.wire.digitalSlash),
@@ -332,8 +332,8 @@ function createPropertyPanelFixture(callbacks: ConstructorParameters<typeof Sche
     networkColorRow.appendChild(swatch);
     return swatch;
   });
-  const wireLineWidthRow = netForm.appendChild(element(document, "propertyWireLineWidthRow"));
-  const wireLineWidthControl = wireLineWidthRow.appendChild(element(document, "propertyWireLineWidth"));
+  const wireStrokeWidthRow = netForm.appendChild(element(document, "propertyWireStrokeWidthRow"));
+  const wireStrokeWidthInput = wireStrokeWidthRow.appendChild(element(document, "propertyWireStrokeWidth"));
   const wireStartMarkerRow = netForm.appendChild(element(document, "propertyWireStartMarkerRow"));
   const wireStartMarkerControl = wireStartMarkerRow.appendChild(element(document, "propertyWireStartMarker"));
   const wireEndMarkerRow = netForm.appendChild(element(document, "propertyWireEndMarkerRow"));
@@ -509,8 +509,8 @@ function createPropertyPanelFixture(callbacks: ConstructorParameters<typeof Sche
     networkColorRow,
     networkColorInput,
     networkColorSwatches,
-    wireLineWidthRow,
-    wireLineWidthControl,
+    wireStrokeWidthRow,
+    wireStrokeWidthInput,
     wireStartMarkerRow,
     wireStartMarkerControl,
     wireEndMarkerRow,
@@ -1227,7 +1227,7 @@ describe("SchematicPropertyPanelController", () => {
     const fixture = createPropertyPanelFixture({
       onWireStartMarkerChange: (value) => starts.push(value),
       onWireEndMarkerChange: (value) => ends.push(value),
-      onWireLineWidthChange: (value) => widths.push(value),
+      onWireStrokeWidthChange: (value) => widths.push(value),
       onWireDigitalSlashChange: (value) => slashes.push(value),
       onWireDigitalLabelChange: (value) => labels.push(value)
     });
@@ -1239,7 +1239,7 @@ describe("SchematicPropertyPanelController", () => {
         netName: "BUS",
         color: { value: null, target: "wire" },
         wire: {
-          lineWidth: "2a",
+          strokeWidth: 4,
           startMarker: "arrow",
           endMarker: "circle",
           digitalSlash: true,
@@ -1250,10 +1250,8 @@ describe("SchematicPropertyPanelController", () => {
 
     expect(fixture.wireStartMarkerRow.hidden).toBe(false);
     expect(fixture.wireEndMarkerRow.hidden).toBe(false);
-    expect(fixture.wireLineWidthControl.children.map((button) => button.ariaPressed)).toEqual([
-      "false",
-      "true"
-    ]);
+    expect(fixture.wireStrokeWidthRow.hidden).toBe(false);
+    expect(fixture.wireStrokeWidthInput.value).toBe("4");
     expect(fixture.wireDigitalSlashInput.checked).toBe(true);
     expect(fixture.wireDigitalLabelInput.value).toBe("12");
     expect(fixture.wireDigitalLabelInput.disabled).toBe(false);
@@ -1268,7 +1266,8 @@ describe("SchematicPropertyPanelController", () => {
       "true"
     ]);
 
-    fixture.root.dispatchEvent(new FakeEvent("click", fixture.wireLineWidthControl.children[0]));
+    fixture.wireStrokeWidthInput.value = "3.5";
+    fixture.root.dispatchEvent(new FakeEvent("change", fixture.wireStrokeWidthInput));
     fixture.root.dispatchEvent(new FakeEvent("click", fixture.wireStartMarkerControl.children[2]));
     fixture.root.dispatchEvent(new FakeEvent("click", fixture.wireEndMarkerControl.children[0]));
     fixture.wireDigitalSlashInput.checked = false;
@@ -1276,7 +1275,7 @@ describe("SchematicPropertyPanelController", () => {
     fixture.wireDigitalLabelInput.value = "";
     fixture.root.dispatchEvent(new FakeEvent("change", fixture.wireDigitalLabelInput));
 
-    expect(widths).toEqual(["a"]);
+    expect(widths).toEqual(["3.5"]);
     expect(starts).toEqual(["circle"]);
     expect(ends).toEqual(["default"]);
     expect(slashes).toEqual([false]);
@@ -1287,7 +1286,7 @@ describe("SchematicPropertyPanelController", () => {
       network: {
         netName: "BUS",
         wire: {
-          lineWidth: "a",
+          strokeWidth: 2,
           startMarker: "default",
           endMarker: "default",
           digitalSlash: false,

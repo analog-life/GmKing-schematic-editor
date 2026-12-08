@@ -6,7 +6,6 @@ import { resolveComponentVisualModel } from "./componentVisualModel";
 import { isLibraryShapeType } from "./libraryShapeStyleModel";
 import { RECTANGLE_WIDTH_VALUE_KEY } from "./rectangleComponentModel";
 import { renderComponentSvg } from "./componentSvgRenderer";
-import type { SymbolTemplateId, SymbolTemplateContext } from "./symbolTemplateModel";
 import { SYMBOL_STROKE_WIDTH } from "./symbols/symbolPrimitives";
 import { renderSymbolContentSvg } from "./symbolContentView";
 import { clamp, escapeAttribute, escapeHtml } from "./uiUtils";
@@ -16,7 +15,6 @@ import type { ComponentType } from "./types";
 export type InstancePaletteItem = ComponentType | SchematicTemplateId;
 
 type InstanceSelectorEvents = {
-  symbolTemplate?: () => SymbolTemplateId | undefined;
   currentItem: () => InstancePaletteItem;
   activeItem: () => InstancePaletteItem | null;
   isPlacementMode: () => boolean;
@@ -37,7 +35,7 @@ let nextInstanceSelectorId = 1;
 
 export class InstanceSelector {
   private readonly idNamespace = `schematic-instance-${nextInstanceSelectorId++}`;
-  private readonly previewIcons = new Map<string, SVGSVGElement>();
+  private readonly previewIcons = new Map<InstancePaletteItem, SVGSVGElement>();
   private query = "";
   private panel: PanelMode = "closed";
   private activeIndex = 0;
@@ -654,12 +652,10 @@ export class InstanceSelector {
   }
 
   private previewIcon(item: InstancePaletteItem): SVGSVGElement {
-    const symbolTemplate = this.events.symbolTemplate?.();
-    const key = `${symbolTemplate ?? ""}:${item}`;
-    let icon = this.previewIcons.get(key);
+    let icon = this.previewIcons.get(item);
     if (!icon) {
-      icon = createSchematicSvgElement(this.ownerDocument, paletteItemPreview(item, { symbolTemplate }));
-      this.previewIcons.set(key, icon);
+      icon = createSchematicSvgElement(this.ownerDocument, paletteItemPreview(item));
+      this.previewIcons.set(item, icon);
     }
     return this.ownerDocument.importNode(icon, true);
   }
@@ -740,11 +736,11 @@ function paletteItemId(value: string | undefined): InstancePaletteItem | null {
   return null;
 }
 
-export function paletteItemPreview(item: InstancePaletteItem, context: SymbolTemplateContext = {}) {
-  return isSchematicTemplateId(item) ? paletteTemplatePreview(item, context) : paletteSymbolPreview(item, context);
+export function paletteItemPreview(item: InstancePaletteItem) {
+  return isSchematicTemplateId(item) ? paletteTemplatePreview(item) : paletteSymbolPreview(item);
 }
 
-export function paletteSymbolPreview(type: ComponentType, context: SymbolTemplateContext = {}) {
+export function paletteSymbolPreview(type: ComponentType) {
   const base = getComponentDef(type);
   const values = { ...base.defaultValues };
   if (type === "rectangle") values[RECTANGLE_WIDTH_VALUE_KEY] = "3";
@@ -758,7 +754,7 @@ export function paletteSymbolPreview(type: ComponentType, context: SymbolTemplat
     rotation: 0,
     mirrored: false,
     values
-  }, { ...context, preview: true });
+  }, { preview: true });
   const def = model.def;
   const symbolContent = renderSymbolContentSvg(model.symbolContentLayout);
   const previewPadding = isLibraryShapeType(type)
@@ -777,7 +773,7 @@ export function paletteSymbolPreview(type: ComponentType, context: SymbolTemplat
   `;
 }
 
-function paletteTemplatePreview(id: SchematicTemplateId, context: SymbolTemplateContext) {
+function paletteTemplatePreview(id: SchematicTemplateId) {
   const template = getSchematicTemplateDef(id);
   const bounds = schematicTemplateBounds(template);
   const padding = 12;
@@ -790,7 +786,7 @@ function paletteTemplatePreview(id: SchematicTemplateId, context: SymbolTemplate
     .join("");
   const components = template.components
     .map((component) => {
-      return renderComponentSvg({ id: "preview", type: component.type, variantId: component.variantId, ref: "", x: component.x, y: component.y, rotation: component.rotation ?? 0, mirrored: component.mirrored ?? false, values: {} }, { ...context, preview: true });
+      return renderComponentSvg({ id: "preview", type: component.type, variantId: component.variantId, ref: "", x: component.x, y: component.y, rotation: component.rotation ?? 0, mirrored: component.mirrored ?? false, values: {} }, { preview: true });
     })
     .join("");
   return `

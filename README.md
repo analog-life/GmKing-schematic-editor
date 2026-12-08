@@ -27,7 +27,7 @@ Build with `npm run build`. Copy `main.js`, `styles.css`, and `manifest.json` fr
 
 Host `apps/web/dist` on a static server using relative asset paths. Web documents stay in that browser; export JSON for backups or transfer. Web formula rendering loads a bundled MathJax 4.1.3 script from the same origin when first needed. The Obsidian plugin uses Obsidian's rendering APIs. Clipboard features depend on host permissions; Web clipboard access generally needs HTTPS or localhost.
 
-The standalone Web build defaults to English and follows the system color scheme. Press **O** or use the gear to open **Options**, which controls language, color mode, text font, process, symbol template, wire crossings, and wire angle. Language and color preferences are stored in the browser and shared with the bundled manual. The Analog Tools site has its own deployment shell and defaults to Simplified Chinese.
+The standalone Web build defaults to English and follows the system color scheme. Press **O** or use the gear to open **Options**, which controls language, color mode, text font, process, wire crossings, line ends and corners, junction dot size, and wire angle. Language and color preferences are stored in the browser and shared with the bundled manual. The Analog Tools site has its own deployment shell and defaults to Simplified Chinese.
 
 Optional AI collaboration uses a local loopback connector launched with `npm run agent:connector`. Pair with the editor's **AI** panel. Its **Current status** line follows manual editing, pairing, connection, suspension, and offline states. The page keeps the schematic and applies revision-checked edits through its existing undo history.
 

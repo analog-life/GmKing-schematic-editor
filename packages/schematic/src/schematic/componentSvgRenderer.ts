@@ -6,6 +6,8 @@ import { componentCellPosition } from "./view-geometry";
 import type { ComponentInstance } from "./types";
 import { CLOCK_BUBBLE_STROKE_WIDTH } from "./symbols/clockSymbols";
 import { SCHEMATIC_FONT_STACK } from "./schematicFont";
+import { lineEndAttrs } from "./lineDisplay";
+import { isOpenLibraryShapeType } from "./libraryShapeStyleModel";
 
 const PORT_MARKER_SIZE = 3 * SYMBOL_STROKE_WIDTH;
 
@@ -38,7 +40,8 @@ export function renderComponentSvg(
       stroke: model.isAnnotation ? "none" : model.color,
       strokeWidth: model.symbolStrokeWidth,
       strokeDasharray: model.symbolStrokeDasharray ?? "none",
-      ...(model.def.type === "polyline" || model.def.type === "polygon" ? { strokeLinejoin: "round" } : {}),
+      ...(isOpenLibraryShapeType(model.def.type) ? lineEndAttrs(options.lineEnds)
+        : model.def.type === "polygon" ? { strokeLinejoin: "round" } : {}),
       opacity: model.symbolOpacity
     }),
     renderPath("symbolAccent", model.accentPath, {

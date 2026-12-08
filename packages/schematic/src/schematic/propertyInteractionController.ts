@@ -211,7 +211,8 @@ export class SchematicPropertyInteractionController {
         { kind: "ink-color", color: value }
       ),
       onNetworkColorCancel: () => this.cancel("network-color"),
-      onWireLineWidthChange: (value) => this.setSelectedWireDecoration({ lineWidth: value }),
+      onWireStrokeWidthChange: (value) => this.setSelectedWireDecoration({ strokeWidth: value.trim() ? Number(value) : null }),
+      onReferenceFontSizeChange: (value) => this.run({ kind: "component-reference-font", value }),
       onWireStartMarkerChange: (value) => this.setSelectedWireDecoration({ startMarker: value }),
       onWireEndMarkerChange: (value) => this.setSelectedWireDecoration({ endMarker: value }),
       onWireDigitalSlashChange: (visible) => this.setSelectedWireDecoration({ digitalSlash: visible }),
@@ -290,6 +291,7 @@ export class SchematicPropertyInteractionController {
       onRectanglePropertyCancel: (property) =>
         this.cancel(rectanglePropertyEditKind(property)),
       onComponentVariantChange: (value) => this.setSelectedComponentVariant(value),
+      onShortPinChange: enabled => this.run({ kind: "component-short-pin", enabled }),
       onComponentScaleChange: scale => this.run({ kind: "component-scale", scale }),
       onComponentClockChange: (value) => this.setSelectedComponentClock(value),
       onComponentDffSettingChange: (property, value) =>

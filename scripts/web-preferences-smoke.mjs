@@ -59,9 +59,10 @@ try {
   await choose("[data-schematic-theme-select]", "dark");
   assert.deepEqual(await preferences(), { language: "zh-CN", mode: "dark", effective: "dark" });
   const localizedOptions = await evaluate(page, () => document.querySelector("[data-schematic-options-dialog]").innerText);
-  for (const caption of ["选项", "Language", "颜色模式", "跟随系统", "暗色", "符号模板", "默认文字字体"]) {
+  for (const caption of ["选项", "Language", "颜色模式", "跟随系统", "暗色", "默认文字字体"]) {
     assert(localizedOptions.includes(caption), `Options is missing ${caption}`);
   }
+  assert(!localizedOptions.includes("符号模板"));
   await contrast("[data-schematic-options-dialog] select");
   await capture("options-dark-zh");
   await clickSelector(page, "[data-schematic-options-close]");
@@ -94,7 +95,7 @@ try {
     const paper = document.querySelector(".joint-paper-background");
     const cells = document.querySelector(".joint-cells-layer");
     const note = document.querySelector(".schematic-note-layer");
-    return getComputedStyle(paper).backgroundColor === "rgb(25, 24, 21)"
+    return getComputedStyle(paper).backgroundColor === "oklch(0.215 0.014 250)"
       && getComputedStyle(cells).filter.includes("invert(1)")
       && getComputedStyle(note).filter.includes("invert(1)")
       && note.textContent.includes("Note α 原文");
@@ -210,9 +211,17 @@ try {
   async function contrast(selector) {
     const colors = await evaluate(page, selector => {
       const style = getComputedStyle(document.querySelector(selector));
-      return [style.color, style.backgroundColor];
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1;
+      const context = canvas.getContext("2d");
+      return [style.color, style.backgroundColor].map(color => {
+        context.clearRect(0, 0, 1, 1);
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+        return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+      });
     }, selector);
-    const luminance = color => color.match(/\d+(?:\.\d+)?/g).slice(0, 3).map(Number)
+    const luminance = color => color
       .map(value => value / 255)
       .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
       .reduce((total, value, index) => total + value * [0.2126, 0.7152, 0.0722][index], 0);

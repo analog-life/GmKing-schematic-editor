@@ -1,3 +1,4 @@
+import { SHORT_PIN_VALUE_KEY, supportsShortPins } from "./shortPinModel";
 import { resolveComponentDef, resolveComponentPinOptions } from "./catalog";
 import { TRIANGLE_VERTICES, TRIANGLE_MAX_COORDINATE, triangleVertexKey, triangleSettings, validTriangleSettings } from "./triangleComponentModel";
 import { ARC_POINTS_VALUE_KEY, parseArcPoints } from "./arcComponentModel";
@@ -42,6 +43,7 @@ import {
   normalizeLibraryShapeStrokeWidth
 } from "./libraryShapeStyleModel";
 import { normalizeHexColor } from "../shared/color";
+import { referenceFontSize, supportsReferenceStyle } from "./componentReferenceStyle";
 import type { ComponentInstance, ComponentType } from "./types";
 
 export interface ComponentValueIssue { key: string; expected: string }
@@ -75,7 +77,15 @@ export const COMPONENT_VALUE_RULES: readonly ComponentValueRule[] = [
   { key: "sheet:name", supports: only("sheetBlock"), valid: value => value.length > 0 && value.length <= 128, expected: "a sheet name" },
   { key: "sheet:ports", supports: only("sheetBlock"), valid: (value, component) =>
     value === "[]" || blockPorts(component).length > 0, expected: "a projected list of valid sheet ports" },
+  enumeration(SHORT_PIN_VALUE_KEY, booleanValues, component => supportsShortPins(component.type)),
   enumeration("labelVisible", booleanValues),
+  { key: "refFontSize", supports: component => supportsReferenceStyle(component.type),
+    valid: value => referenceFontSize(value) !== undefined, expected: "an integer font size from 6 to 72" },
+  ...["refOffsetX", "refOffsetY"].map(key => ({
+    key, supports: (component: ComponentInstance) => supportsReferenceStyle(component.type),
+    valid: (value: string) => /^-?\d+$/.test(value) && Number.isSafeInteger(Number(value)),
+    expected: "an integer reference-label offset"
+  })),
   enumeration("valueVisible", booleanValues),
   enumeration(MOS_THICK_GATE_VALUE_KEY, booleanValues, component => isMosComponentType(component.type)),
   {

@@ -122,33 +122,6 @@
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-.schematic-editor-root .symbol-template-panel {
-  min-width: 0;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--schematic-soft-rule);
-  background: #fff;
-}
-
-.schematic-editor-root .symbol-template-control {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font: 13px var(--schematic-font-family, "Inter", "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, Helvetica, sans-serif);
-}
-
-.schematic-editor-root .symbol-template-control select {
-  flex: 1;
-  width: 0;
-  min-width: 0;
-  height: 28px;
-  padding: 2px 6px;
-  font: inherit;
-  color: #111;
-  background-color: #fff;
-  border: 1px solid var(--schematic-border);
-  border-radius: 0;
-}
-
 .schematic-editor-root.is-search-open > .schematic-editor-surface > .schematic-palette {
   left: 8px;
 }
@@ -501,6 +474,7 @@
 .schematic-editor-root .property-component-identity-fields,
 .schematic-editor-root .property-vsource-fields,
 .schematic-editor-root .property-triangle-fields,
+.schematic-editor-root .property-inductor-fields,
 .schematic-editor-root .property-rectangle-fields,
 .schematic-editor-root .property-library-shape-stroke-fields,
 .schematic-editor-root .property-library-shape-fill-fields,
@@ -515,9 +489,16 @@
   padding-top: 2px;
 }
 
-.schematic-editor-root .property-rectangle-fields,
-.schematic-editor-root .property-library-shape-fill-fields {
+.schematic-editor-root [data-property-note-background-row] {
   border-top: 1px solid var(--schematic-ui-line, #e2e2de);
+}
+
+.schematic-editor-root [data-property-component-group] {
+  display: contents;
+}
+
+.schematic-editor-root [data-property-component-group]:not(:has(> :not([hidden], .property-divider))) > .property-divider {
+  display: none;
 }
 
 .schematic-editor-root .property-divider {

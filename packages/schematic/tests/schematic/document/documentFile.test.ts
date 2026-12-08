@@ -207,7 +207,6 @@ describe("single schematic document file codec", () => {
       format: SCHEMATIC_FILE_FORMAT
     });
     expect(Object.keys(schematic)).toEqual([
-      "symbolTemplate",
       "components",
       "wires",
       "connections",

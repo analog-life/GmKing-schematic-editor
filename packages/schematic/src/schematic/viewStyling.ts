@@ -76,6 +76,7 @@ export function setSchematicPresentationState<Grid>({
 }
 
 export function syncSchematicPaperModeClasses(paperEl: SchematicPaperElement, mode: ToolMode) {
+  paperEl.classList.toggle("is-select-mode", mode === "select");
   paperEl.classList.toggle("is-delete-mode", mode === "delete");
   paperEl.classList.toggle("is-temp-delete-mode", mode === "temp-delete");
 }
@@ -130,7 +131,7 @@ export function applySchematicCellSelectionStyles({
       if (!instance) continue;
       const selected = selectedIds.has(componentId) || hoverIds.has(componentId);
       cell.attr(componentCellAttrs(instance, {
-        symbolTemplate: document.symbolTemplate,
+        lineEnds: document.display?.lineEnds,
         selected,
         presentationMode,
         flipReferenceLabelSide: inductorCouplingFlipsReferenceLabel(document, instance)
@@ -142,8 +143,8 @@ export function applySchematicCellSelectionStyles({
       const selected = selectedIds.has(wireId) || hoverIds.has(wireId);
       const bus = netResolution?.busWireIds.has(wireId);
       cell.attr({
-        line: wireLineAttrs(wire, { bus }),
-        selectionHalo: wireSelectionHaloAttrs(wire, { selected, bus })
+        line: wireLineAttrs(wire, { bus, lineEnds: document.display?.lineEnds }),
+        selectionHalo: wireSelectionHaloAttrs(wire, { selected, bus, lineEnds: document.display?.lineEnds })
       });
     }
   }

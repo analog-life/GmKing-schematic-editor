@@ -17,6 +17,7 @@ export const COMPONENT_NAMES_ZH: Readonly<Record<string, string>> = {
 };
 
 export const PARAMETER_LABELS_ZH: Readonly<Record<string, string>> = {
+  "Mode": "模式", "State": "状态",
   "Ink color": "线条颜色",
   "No common editable properties.": "所选对象没有共同的可编辑属性。",
   "No object selected.": "尚未选择对象。",

@@ -1,12 +1,12 @@
 import type { ComponentDef, ComponentInstance } from "./types";
-import type { resolveRazaviComponentVisualModel } from "./razaviComponentVisualModel";
-import { componentNameLabelAttrs } from "./razaviComponentVisualModel";
+import type { resolveComponentArtwork } from "./componentArtworkModel";
+import { componentNameLabelAttrs } from "./componentArtworkModel";
 import { componentLabelVisible } from "./componentPropertyModel";
 import { componentSymbolBounds, svgPathBounds, type Rect } from "./view-geometry";
 import { measureSymbolText, type SymbolContentLayout } from "./symbolContentModel";
 import { isFunctionBlockType } from "./functionBlockModel";
 
-type Appearance = ReturnType<typeof resolveRazaviComponentVisualModel>;
+type Appearance = ReturnType<typeof resolveComponentArtwork>;
 
 /** Scale artwork separately from readable text and the fixed-width terminal leads. */
 export function scaleComponentAppearance(base: Appearance, instance: ComponentInstance, def: ComponentDef, frame: Rect, scale: number, flipReferenceLabelSide = false): Appearance {

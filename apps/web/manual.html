@@ -16,6 +16,7 @@
         <section>
           <h2>Place components and shapes</h2>
           <p>Open <strong>Library</strong> to browse symbols and shapes. Press <kbd>I</kbd> to search for a component. The right column shows its name, symbol, and editable properties. Set any parameters, choose <strong>Place</strong>, then click the canvas. You can also edit an existing object in the main <strong>Properties</strong> panel.</p>
+          <p>Enable <strong>Short pin</strong> in the component properties to move its electrical connection points closer to the symbol. Existing connections are retained by adjusting the nearby wire segments. The setting defaults to Off and is saved with each component.</p>
         </section>
         <section>
           <h2>Connect and label nets</h2>
@@ -47,14 +48,14 @@
           <p>Compute <strong>H(s)</strong> to see the DC small-signal gain and poles and zeros when available. Expand the result to see its polynomial form. Compute either impedance separately. When measuring current, use a voltage port definition to measure output impedance. Click <strong>Stop</strong> to interrupt a calculation.</p>
           <p>Choose <strong>Differential</strong> and pick two output nets. For excitation, choose two input nets, two independent voltage sources, or two independent current sources. For voltage sources, connect both <code>n</code> terminals to the same reference and the <code>p</code> terminals to distinct inputs. Current flows from <code>p</code> to <code>n</code>, so a current-source pair shares its <code>p</code> reference and injects into distinct <code>n</code> inputs. The differential run drives the selected positive and negative sides at +0.5 and −0.5. The common-mode run drives both at +1, in volts or amperes according to the selected excitation.</p>
           <p><strong>Differential mode</strong> reports the output voltage difference for differential drive. <strong>Common mode</strong> reports the average output voltage for common drive. <strong>CMRR</strong> instead compares the output voltage difference for both drives as an exact ratio in decibels. Zero common-to-differential gain gives ideal infinite rejection, or an undefined ratio if both gains are zero. The editor matches unspecified transistor parameters on electrically corresponding branches and flags detected mismatches.</p>
-          <p>Choose <strong>Loop</strong> and select an in-series current probe. A differential current probe inserts both channels together and lets you select differential or common excitation. The loop test uses two independent small-signal excitations at the probe ports while retaining the surrounding circuit and turning off independent AC drives. Read the return ratio with the characteristic equation <code>1 + T = 0</code>.</p>
+          <p>Choose <strong>Loop</strong> and select an in-series current probe. The <strong>different iprobe</strong> inserts both channels together and lets you select differential or common excitation. The loop test uses two independent small-signal excitations at the probe ports while retaining the surrounding circuit and turning off independent AC drives. Read the return ratio with the characteristic equation <code>1 + T = 0</code>.</p>
           <p>Expand <strong>Frequency sweep</strong> and enable it before computing <strong>T(s)</strong>. Set start and stop frequencies in Hz and optionally change the number of logarithmically spaced points. For each symbolic parameter in the result, enter its numeric value in SI units, one assignment per line such as <code>RL=10k</code> or <code>CL=1n</code>. The crossing table lists 0 dB crossings with phase margins and negative-real-axis crossings with gain margins. The panel reports missing parameters, and identifies ranges with zero or multiple crossings. A plotted Bode diagram is planned.</p>
           <p>Symbolic analysis reserves <code>E</code>, <code>e</code>, <code>pi</code>, <code>i</code>, <code>Infinity</code> and <code>NaN</code>. Rename an affected component parameter, for example from <code>E</code> to <code>E1</code>.</p>
           <p>For analysis, a three-terminal MOSFET has its bulk tied to its source. For SPICE and Spectre output, the implicit bulk goes to ground for NMOS and VDD for PMOS. Four-terminal devices use the connected bulk in both cases.</p>
         </section>
         <section>
           <h2>Save and reopen a schematic</h2>
-          <p>Workspace tabs are saved in this browser. Use the tab strip to import or paste schematic JSON into a new tab. Export JSON to keep an editable backup or export SVG or PNG to share an image.</p>
+          <p>Workspace tabs are saved in this browser. Use the tab strip to import or paste schematic JSON into a new tab. Use the clipboard with the up arrow to copy the active tab as JSON. A hierarchical project includes all its sheets. Export JSON to keep an editable backup or export SVG or PNG to share an image.</p>
         </section>
         <section>
           <h2>Work with an AI Agent</h2>
@@ -64,7 +65,8 @@
         <section>
           <h2>Editor options</h2>
           <p>Use <strong>Language</strong> to switch between English and Simplified Chinese. <strong>Color mode</strong> can follow your system or stay in Light or Dark mode. Both settings are saved in this browser and also apply to this manual.</p>
-          <p>The gear or <kbd>O</kbd> opens <strong>Options</strong>, which also contains the current schematic's symbol template. Choose <strong>Wire crossings → Plain</strong> for straight crossings or <strong>Hop</strong> to show a bridge where wires cross without joining. Dots mark actual connections in either mode.</p>
+          <p>The gear or <kbd>O</kbd> opens <strong>Options</strong>. Under <strong>Wire crossings</strong>, Plain leaves a gap where wires cross without joining, and Hop shows a bridge. <strong>Line ends and corners</strong> sets round or square strokes for wires and open shapes. <strong>Junction dot size</strong> sets small, medium or large dots for actual connections, with medium as the default.</p>
+          <p>Drag a component reference on the canvas to reposition it, or edit its font size in Properties. To change a wire's width, select it on the canvas and edit <strong>Line width</strong> in Properties. Clearing either field restores its default value.</p>
           <p><strong>Wire angle</strong> sets the drawing mode to <strong>Orthogonal</strong>, <strong>45 Degree</strong>, or <strong>Free</strong>. The preference is saved in this browser.</p>
           <p><strong>Default text font</strong> sets the font for the current schematic's notes and net labels. Select an individual note or net label and choose <strong>Properties → Font</strong> to override it or return to <strong>Document default</strong>. These settings are included in schematic JSON and used for image export.</p>
           <p><strong>Options → Process</strong> sets the default device models for this schematic. Select a transistor, resistor, capacitor or inductor and use <strong>Properties → Device model</strong> to override its model. Choose <strong>Custom</strong> as the process to enter model names directly. A blank custom field uses the process default. The process and overrides are stored in the schematic JSON and used for SPICE and Spectre output.</p>
@@ -76,6 +78,7 @@
         <section>
           <h2>放置元件和图形</h2>
           <p>打开<strong>器件库</strong>浏览符号和图形，或按 <kbd>I</kbd> 搜索元件。右栏依次显示器件名称、符号和可编辑属性。设置参数后选择<strong>放置</strong>，再点击画布。在画布上选中对象后，也可以在<strong>属性</strong>面板中编辑。</p>
+          <p>在器件属性中开启<strong>短引脚</strong>，可将接线点移近符号本体。已有走线会在器件附近调整并保持连接。该属性默认关闭，随每个器件保存。</p>
         </section>
         <section>
           <h2>连接导线并命名网络</h2>
@@ -114,7 +117,7 @@
         </section>
         <section>
           <h2>保存与重新打开图纸</h2>
-          <p>工作区标签页保存在当前浏览器中。通过标签栏导入或粘贴电路 JSON，可在新标签页打开图纸。导出 JSON 可保留可编辑的备份，导出 SVG 或 PNG 可分享图像。</p>
+          <p>工作区标签页保存在当前浏览器中。通过标签栏导入或粘贴电路 JSON，可在新标签页打开图纸。点击带向上箭头的剪贴板图标可复制当前标签页的 JSON，层次项目会包含全部图页。导出 JSON 可保留可编辑的备份，导出 SVG 或 PNG 可分享图像。</p>
         </section>
         <section>
           <h2>与 AI Agent 协作</h2>
@@ -124,7 +127,8 @@
         <section>
           <h2>编辑器选项</h2>
           <p>通过 <strong>Language</strong> 在英文和简体中文之间切换。<strong>颜色模式</strong>可跟随系统，也可固定使用亮色或暗色。两项设置均保存在当前浏览器，并应用于本说明。</p>
-          <p>点击齿轮或按 <kbd>O</kbd> 打开<strong>选项</strong>，可设置当前电路的符号模板。在 <strong>Wire crossings</strong> 中选择直线交叉（Plain）或跨线桥（Hop）。两种模式都用圆点表示真实连接。</p>
+          <p>点击齿轮或按 <kbd>O</kbd> 打开<strong>选项</strong>。<strong>导线交叉</strong>中的直线交叉会在未连接的交叉处留出间隙，跨线桥则显示弧形桥。<strong>线端与拐角</strong>可将导线和开放图形设为圆形或方形。<strong>连接点大小</strong>可为实际接线点选小、中、大三档，默认中档。</p>
+          <p>拖拽画布上的器件标号即可调整位置，也可在<strong>属性</strong>中修改标号字号。选中导线后可在属性中修改<strong>线宽</strong>。清空输入可恢复默认值。</p>
           <p>在<strong>导线角度</strong>中选择正交、45 度或自由布线。此偏好保存在当前浏览器。</p>
           <p>通过 <strong>Default text font</strong> 选择当前图纸的注释和网络标签默认字体。在<strong>属性 → 字体</strong>中可覆盖单个对象的字体，或恢复为文档默认值。这些设置随电路 JSON 保存，并用于图像导出。</p>
           <p><strong>选项 → 工艺</strong>决定当前原理图的默认器件模型。选中晶体管、电阻、电容或电感后，可在<strong>属性 → 器件模型</strong>中单独指定。工艺选择<strong>自定义</strong>时可直接输入模型名称，留空则采用工艺默认值。工艺和单个器件的模型设置随原理图 JSON 保存，并用于生成 SPICE 和 Spectre 网表。</p>

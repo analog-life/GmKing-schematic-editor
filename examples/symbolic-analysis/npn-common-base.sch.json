@@ -1,7 +1,6 @@
 {
   "format": "adc-helper/schematic",
   "schematic": {
-    "symbolTemplate": "razavi",
     "components": [
       {"type": "npn", "ref": "Q1", "x": 420, "y": 340, "rotation": 0, "mirrored": false, "id": "Q1",
         "values": {}},

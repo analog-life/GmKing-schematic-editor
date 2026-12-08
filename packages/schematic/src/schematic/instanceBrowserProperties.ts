@@ -13,7 +13,6 @@ import { createSchematicSvgElement } from "./schematicSvgDom";
 import { localizeSchematicStatus } from "./schematicUiText";
 import { renderSchematicSvgScene } from "./svgRenderer";
 import type { InstancePaletteItem } from "./instanceSelector";
-import type { SymbolTemplateId } from "./symbolTemplateModel";
 import { isSchematicTemplateId } from "./templates";
 import type { ComponentInstance, SchematicDocument } from "./types";
 
@@ -78,7 +77,7 @@ export class InstanceBrowserProperties {
     return this.draft.components[this.componentPicker.selectedIndex < 0 ? 0 : this.componentPicker.selectedIndex] ?? null;
   }
 
-  show(item: InstancePaletteItem | undefined, symbolTemplate: SymbolTemplateId | undefined) {
+  show(item: InstancePaletteItem | undefined) {
     if (item !== this.item) {
       this.interaction.dispose();
       this.item = item;
@@ -101,7 +100,6 @@ export class InstanceBrowserProperties {
       this.status.hidden = true;
       this.root.scrollTop = 0;
     }
-    this.draft.symbolTemplate = symbolTemplate ?? this.draft.symbolTemplate;
     this.root.hidden = !this.component;
     if (this.component) this.sync();
     else this.preview.replaceChildren();
@@ -168,7 +166,6 @@ export class InstanceBrowserProperties {
     const image = renderSchematicSvgScene({
       components: this.draft.components,
       wires: this.draft.wires,
-      symbolTemplate: this.draft.symbolTemplate,
       junctionPoints: [],
       netLabels: [],
       notes: []

@@ -99,6 +99,16 @@ function resolutionWith(options: {
 }
 
 describe("schematic property panel projection", () => {
+  it("shows the default reference size and includes it in mixed-selection comparisons", () => {
+    const mos = fixtureComponent("nmos", "M1", 40, 40);
+    const second = { ...mos, id: "M2", ref: "M2", values: { ...mos.values, refFontSize: "11" } };
+    expect(project(targets({ components: [mos] })).component?.refFontSize).toEqual(uniform("11"));
+    expect(project(targets({ components: [mos, second] })).component?.refFontSize).toEqual(uniform("11"));
+    second.values.refFontSize = "16";
+    expect(project(targets({ components: [second] })).component?.refFontSize).toEqual(uniform("16"));
+    expect(project(targets({ components: [mos, second] })).component?.refFontSize).toEqual(mixed);
+  });
+
   it("returns explicit empty inputs for empty and unsupported selections", () => {
     expect(project(targets(), { hasSelection: false })).toEqual({
       hasSelection: false
@@ -442,7 +452,7 @@ describe("schematic property panel projection", () => {
       });
       expect(projected?.variants).toEqual(type === "adc"
         ? {
-            label: "View",
+            label: "Mode",
             options: [
               { id: "plain", label: "Plain" },
               { id: "quantizer", label: "Quantizer" }
@@ -643,7 +653,7 @@ describe("schematic property panel projection", () => {
       netName: uniform("BUS"),
       color: uniform("#d55e00"),
       wire: {
-        lineWidth: uniform("2a"),
+        strokeWidth: mixed,
         startMarker: mixed,
         endMarker: uniform("default"),
         digitalSlash: uniform(true),

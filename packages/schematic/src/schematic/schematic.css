@@ -324,13 +324,6 @@
   margin-bottom: 16px;
 }
 
-.schematic-editor-root .schematic-options-dialog .symbol-template-panel {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-}
-
 .schematic-editor-root .schematic-options-dialog label {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
@@ -1386,26 +1379,10 @@
 .property-mos-params {
   display: grid;
   gap: 6px;
-  padding: 6px 0;
-  border-top: 1px solid var(--schematic-ui-line);
 }
 
 .property-mos-params[hidden] {
   display: none;
-}
-
-.schematic-editor-root [data-property-mos-pins-row] {
-  padding-top: 8px;
-}
-
-.property-device-model {
-  padding-top: 6px;
-  border-top: 1px solid var(--schematic-ui-line);
-}
-
-.property-device-model:not([hidden]) + .property-mos-params {
-  border-top: 0;
-  padding-top: 0;
 }
 
 .layer-toolbar {
@@ -2616,4 +2593,11 @@ button.netlist-diagnostic:hover {
   .schematic-log-source {
     display: none;
   }
+}
+.is-select-mode :is(
+  [joint-selector="refLabelHead"], [joint-selector="refLabelPrefix"], [joint-selector="refLabelTail"],
+  [joint-selector="centeredRefLabelHead"], [joint-selector="centeredRefLabelPrefix"], [joint-selector="centeredRefLabelTail"]
+) {
+  pointer-events: all;
+  cursor: move;
 }

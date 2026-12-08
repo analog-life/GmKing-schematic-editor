@@ -15,8 +15,7 @@ import type {
   InductorCouplingLabelMode,
   OperatorPinMode,
   SchematicNoteAnchor,
-  WireEndpointMarker,
-  WireLineWidth
+  WireEndpointMarker
 } from "./types";
 
 export type AggregateValue<T> =
@@ -104,6 +103,7 @@ export interface SchematicPropertyPanelInductorCouplingInput {
 }
 
 export interface SchematicPropertyPanelComponentInput {
+  refFontSize?: AggregateValue<string>;
   inductorLayout?: AggregateValue<InductorLayout>;
   cellType?: AggregateValue<ComponentType>;
   cells?: readonly SchematicPropertyPanelCell[];
@@ -117,6 +117,7 @@ export interface SchematicPropertyPanelComponentInput {
   sourceFields?: readonly (VoltageSourceField & { value: AggregateValue<string> })[];
   timeDomain?: AggregateValue<FunctionBlockTimeDomain>;
   variants?: SchematicPropertyPanelVariantInput;
+  variantInSymbolGroup?: boolean;
   scale?: SchematicPropertyPanelVariantInput;
   clock?: SchematicPropertyPanelVariantInput;
   dff?: SchematicPropertyPanelDffInput;
@@ -124,6 +125,7 @@ export interface SchematicPropertyPanelComponentInput {
   pinSettings?: readonly SchematicPropertyPanelPinSetting[];
   mosView?: SchematicPropertyPanelMosViewInput;
   mosThickGate?: AggregateValue<boolean>;
+  shortPin?: AggregateValue<boolean>;
   transistorCircle?: AggregateValue<boolean>;
   inductor?: SchematicPropertyPanelInductorInput;
   /** Pure library shapes have no name, label, or electrical pin controls. */
@@ -163,7 +165,7 @@ export interface SchematicPropertyPanelNetworkInput {
   };
   color?: AggregateValue<string | null>;
   wire?: {
-    lineWidth: AggregateValue<WireLineWidth>;
+    strokeWidth: AggregateValue<number>;
     startMarker: AggregateValue<WireEndpointMarker>;
     endMarker: AggregateValue<WireEndpointMarker>;
     digitalSlash: AggregateValue<boolean>;

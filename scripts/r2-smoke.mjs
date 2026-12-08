@@ -67,7 +67,7 @@ try {
   await clickSelector(page, "[data-schematic-open-options]");
   assert.deepEqual(await evaluate(page, () =>
     [...document.querySelectorAll("[data-schematic-options-dialog] select")].map(select => select.closest("label").firstElementChild.textContent)
-  ), ["Language", "Color mode", "Default text font", "Process", "Symbol template", "Wire crossings", "Wire angle"]);
+  ), ["Language", "Color mode", "Default text font", "Process", "Wire crossings", "Line ends and corners", "Junction dot size", "Wire angle"]);
   await change("[data-netlist-process]", "custom");
   await clickSelector(page, "[data-schematic-options-close]");
 
@@ -80,14 +80,14 @@ try {
         placeholder: row.querySelector("[data-property-model-input]:not([hidden])")?.placeholder,
         section: row.dataset.propertyDeviceModel,
         next: row.nextElementSibling?.getAttributeNames().filter(name => name.startsWith("data-property-")),
-        separator: getComputedStyle(row).borderTopWidth
+        separator: getComputedStyle(row.parentElement.querySelector(".property-divider")).borderTopWidth
       };
     });
     assert.equal(control.placeholder, defaultModel);
     const passive = ["R", "L", "C"].includes(defaultModel);
     assert.equal(control.section, passive ? "passive" : "transistor");
     assert(control.next.includes(passive ? "data-property-value-row" : "data-property-mos-params"));
-    if (passive) assert.equal(control.separator, "1px");
+    assert.equal(control.separator, "1px");
   }
 
   await selectDevice("R1");

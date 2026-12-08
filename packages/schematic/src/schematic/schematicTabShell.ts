@@ -3,7 +3,7 @@ import { message } from "./schematicI18n";
 import { PROCESS_IDS, processProfile } from "./netlist/profiles";
 import { buildSchematicToolbar } from "./schematicToolbarWeb";
 import { buildAgentBanner, buildAgentDialog } from "./agent/agentDialog";
-import { buildSchematicEditorSidebar, buildSymbolTemplateControl, schematicTextFontOptions } from "./schematicEditorUiProjection";
+import { buildSchematicEditorSidebar, schematicTextFontOptions } from "./schematicEditorUiProjection";
 export {
   SCHEMATIC_NETWORK_COLOR_PRESETS,
   SCHEMATIC_SYMBOL_COLOR_PRESETS
@@ -35,7 +35,7 @@ function buildTabShell<T extends object>(ui: UiBuilder<T>) {
     outputN: `${namespace}-analysis-output-n`
   };
   return el("main", { class: "schematic-shell schematic-editor-root", "data-schematic-shell": true },
-    buildSchematicEditorSidebar(el, namespace, { templateInOptions: true }),
+    buildSchematicEditorSidebar(el, namespace),
     el("dialog", {
       class: "schematic-dialog schematic-options-dialog",
       id: `${namespace}-options`,
@@ -70,12 +70,26 @@ function buildTabShell<T extends object>(ui: UiBuilder<T>) {
               id === "custom" ? message("ui.custom", "Custom") : processProfile(id).label))
           )
         ),
-        buildSymbolTemplateControl(el),
         el("label", {},
           el("span", {}, message("options.wireCrossings", "Wire crossings")),
           el("select", { "data-schematic-wire-crossings": true },
             el("option", { value: "plain" }, message("options.crossingPlain", "Plain")),
             el("option", { value: "hop" }, message("options.crossingHop", "Hop"))
+          )
+        ),
+        el("label", {},
+          el("span", {}, message("options.lineEnds", "Line ends and corners")),
+          el("select", { "data-schematic-line-ends": true },
+            el("option", { value: "round" }, message("options.lineEndsRound", "Round")),
+            el("option", { value: "square" }, message("options.lineEndsSquare", "Square"))
+          )
+        ),
+        el("label", {},
+          el("span", {}, message("options.junctionSize", "Junction dot size")),
+          el("select", { "data-schematic-junction-size": true },
+            el("option", { value: "small" }, message("options.junctionSmall", "Small")),
+            el("option", { value: "medium", selected: true }, message("options.junctionMedium", "Medium")),
+            el("option", { value: "large" }, message("options.junctionLarge", "Large"))
           )
         ),
         el("label", {},
@@ -157,6 +171,21 @@ function buildTabShell<T extends object>(ui: UiBuilder<T>) {
             el("path", { d: "M12 21V9" }),
             el("path", { d: "m7 14 5-5 5 5" }),
             el("path", { d: "M5 3h14" })
+          )
+        ),
+        el("button", {
+          type: "button",
+          class: "schematic-document-tab-action",
+          "data-schematic-document-copy": true,
+          "aria-label": message("document.copy", "Copy this tab's schematic JSON to clipboard"),
+          title: message("document.copy", "Copy this tab's schematic JSON to clipboard")
+        },
+          el("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" },
+            el("path", { d: "M9 5h6" }),
+            el("path", { d: "M9 3h6v4H9z" }),
+            el("path", { d: "M7 5H5v16h14V5h-2" }),
+            el("path", { d: "M12 17v-7" }),
+            el("path", { d: "m9 13 3-3 3 3" })
           )
         ),
         el("dialog", {

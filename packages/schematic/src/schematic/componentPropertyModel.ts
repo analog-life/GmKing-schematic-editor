@@ -136,8 +136,8 @@ export function setComponentLabelVisibility(instance: ComponentInstance, visible
   return { kind: "changed", visible };
 }
 
-export function componentValueVisible(instance: ComponentInstance) {
-  if (!resolveComponentDef(instance).valueKey) return false;
+export function componentValueVisible(instance: ComponentInstance, def = resolveComponentDef(instance)) {
+  if (!def.valueKey) return false;
   return instance.values[VALUE_VISIBLE_VALUE_KEY] === "true";
 }
 

@@ -106,6 +106,7 @@ export interface SchematicDocumentFilePort {
 export interface SchematicClipboardPort {
   readDocument(): Promise<SchematicDocument>;
   readImport?(): Promise<ImportedSchematicDocumentFile>;
+  writeText?(text: string): Promise<void>;
 }
 
 export interface SchematicHostedDocumentSession<EditorState> {

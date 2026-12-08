@@ -36,8 +36,7 @@ export function setComponentPinVisibility(
   return { kind: "changed", pinId, visible };
 }
 
-export function componentPinMode(instance: ComponentInstance, pinId: string): OperatorPinMode {
-  const def = resolveComponentDef(instance);
+export function componentPinMode(instance: ComponentInstance, pinId: string, def = resolveComponentDef(instance)): OperatorPinMode {
   const key = pinModeValueKey(pinId);
   const stored = instance.values[key];
   if (isOperatorPinMode(stored)) return stored;
@@ -60,10 +59,10 @@ export function setComponentPinMode(
   return { kind: "changed", pinId, mode };
 }
 
-export function componentPinSymbolVisible(instance: ComponentInstance, pinId: string) {
-  const def = resolveComponentDef(instance);
+export function componentPinSymbolVisible(instance: ComponentInstance, pinId: string, def = resolveComponentDef(instance)) {
   if (!def.editablePinMode) return false;
-  return booleanPinSetting(instance, pinSymbolVisibilityValueKey(pinId), true);
+  const key = pinSymbolVisibilityValueKey(pinId);
+  return (instance.values[key] ?? def.defaultValues?.[key]) !== "false";
 }
 
 export function setComponentPinSymbolVisibility(
@@ -84,12 +83,6 @@ export function componentPinNetlistRole(instance: ComponentInstance, pinId: stri
   if (!resolveComponentDef(instance).editablePinMode) return fallback;
   const mode = componentPinMode(instance, pinId);
   return mode === "positive" ? "p" : mode === "negative" ? "n" : "out";
-}
-
-function booleanPinSetting(instance: ComponentInstance, key: string, fallback: boolean) {
-  const def = resolveComponentDef(instance);
-  const value = instance.values[key] ?? def.defaultValues?.[key];
-  return value === undefined ? fallback : value !== "false";
 }
 
 function writePinSetting(instance: ComponentInstance, key: string, value: string, fallback: string) {

@@ -1,3 +1,4 @@
+import { shortPinsEnabled, supportsShortPins } from "./shortPinModel";
 import { DEFAULT_NOTE_ANCHOR } from "./notes/noteGeometry";
 import { COMPONENT_SCALES, componentScale, supportsComponentScale } from "./componentScaleModel";
 import { componentSupportsProperty } from "./componentValueSchema";
@@ -57,7 +58,9 @@ import {
   netNameForJunction,
   type NetResolution
 } from "./netResolution";
-import { resolvedWireAppearance } from "./wire/wireDecoration";
+import { resolvedWireAppearance, wireStrokeWidth } from "./wire/wireDecoration";
+import { referenceFontSize, supportsReferenceStyle } from "./componentReferenceStyle";
+import { resolveComponentVisualModel } from "./componentVisualModel";
 import { rectangleSettings } from "./rectangleComponentModel";
 import {
   isLibraryShapeType,
@@ -205,9 +208,17 @@ function buildComponentInput(
   const first = components[0];
   const input: SchematicPropertyPanelComponentInput = {
     ref: aggregateValues(components.map((component) => component.ref)),
+    refFontSize: components.every(component => supportsReferenceStyle(component.type))
+      ? aggregateValues(components.map(component => {
+        const size = referenceFontSize(component.values.refFontSize)
+          ?? resolveComponentVisualModel(component).refLabelHeadFontSize;
+        return String(Number(size.toFixed(2)));
+      })) : undefined,
     labelVisible: aggregateValues(components.map(componentLabelVisible)),
     libraryShape: components.every(component => isLibraryShapeType(component.type)),
     color: aggregateValues(components.map(componentCustomColor)),
+    shortPin: components.every(component => supportsShortPins(component.type))
+      ? aggregateValues(components.map(shortPinsEnabled)) : undefined,
     scale: {
       label: "Size",
       options: COMPONENT_SCALES.filter(scale => components.every(component => supportsComponentScale(component.type, scale))).map(scale => ({ id: String(scale), label: `×${scale}` })),
@@ -300,7 +311,7 @@ function buildComponentInput(
 
   const valueFingerprint = componentValueFingerprint(definitions[0]);
   if (definitions.every((definition) => !!definition.valueKey)) {
-    input.valueVisible = aggregateValues(components.map(componentValueVisible));
+    input.valueVisible = aggregateValues(components.map(component => componentValueVisible(component)));
   }
   if (
     valueFingerprint
@@ -336,10 +347,15 @@ function buildComponentInput(
       fingerprint
       && variantGroups.every((variants) => variantFingerprint(variants) === fingerprint)
     ) {
+      input.variantInSymbolGroup = input.timeDomain !== undefined || components.every(({ type }) =>
+        type === "resistor" || type === "capacitor" || type === "inductor" || type === "inverter"
+      );
       input.variants = {
         label: components.every((component) => isLogicGateType(component.type))
           ? "Inputs"
           : components.every((component) => component.type === "spntSwitch") ? "Throws"
+          : components.every((component) => component.type === "adc" || component.type === "analogBuffer") ? "Mode"
+          : components.every((component) => component.type === "switch") ? "State"
           : "View",
         options: variantGroups[0].map((variant) => ({ id: variant.id, label: variant.label })),
         value: aggregateValues(components.map((component, index) => {
@@ -457,7 +473,7 @@ function buildWireInput(
     netName: aggregateValues(wires.map((wire) => resolution?.wireNetNames.get(wire.id) ?? "")),
     color: aggregateValues(wires.map(wireCustomColor)),
     wire: {
-      lineWidth: aggregateValues(appearances.map((appearance) => appearance.lineWidth)),
+      strokeWidth: aggregateValues(wires.map(wire => wireStrokeWidth(wire, resolution?.busWireIds.has(wire.id)))),
       startMarker: aggregateValues(appearances.map((appearance) => appearance.startMarker)),
       endMarker: aggregateValues(appearances.map((appearance) => appearance.endMarker)),
       digitalSlash: aggregateValues(appearances.map((appearance) => appearance.digitalSlash)),

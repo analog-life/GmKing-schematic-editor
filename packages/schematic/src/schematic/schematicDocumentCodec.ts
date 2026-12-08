@@ -1,6 +1,5 @@
 import { supportsComponentScale } from "./componentScaleModel";
 import stringify from "json-stringify-pretty-compact";
-import { resolveSymbolTemplate } from "./symbolTemplateModel";
 import { PROCESS_IDS } from "./netlist/profiles";
 import { COMPONENT_CATALOG, isValidComponentVariant, resolveComponentDef } from "./catalog";
 import { cloneConnections } from "./connectionGraph";
@@ -12,6 +11,7 @@ import {
   restoreSchematicDocument
 } from "./document/documentModel";
 import { normalizeWirePath } from "./wire/wireGeometry";
+import { isWireStrokeWidth } from "./wire/wireDecoration";
 import { isHexColor } from "../shared/color";
 import { defaultLayers } from "./layers";
 import { SCHEMATIC_TEXT_FONTS } from "./schematicFont";
@@ -46,7 +46,6 @@ const SCHEMATIC_JSON_ITEM_INDENT = " ".repeat(SCHEMATIC_JSON_INDENT * 3);
 const SCHEMATIC_JSON_ITEM_FIELD_INDENT = " ".repeat(SCHEMATIC_JSON_INDENT * 4);
 const ENVELOPE_KEYS = ["format", "schematic"] as const;
 const SCHEMATIC_KEYS = [
-  "symbolTemplate",
   "display",
   "netlistProcess",
   "components",
@@ -93,7 +92,6 @@ export function createSchematicFile(document: SchematicDocumentFileSource): Sche
   return {
     format: SCHEMATIC_FILE_FORMAT,
     schematic: {
-      symbolTemplate: resolveSymbolTemplate(document.symbolTemplate).id,
       ...(document.display ? { display: { ...document.display } } : {}),
       ...(document.netlistProcess !== undefined ? { netlistProcess: document.netlistProcess } : {}),
       components: document.components.map(snapshotComponent),
@@ -128,7 +126,6 @@ function formatSchematicFileJson(file: SchematicFile) {
     "{",
     `  "format": ${JSON.stringify(file.format)},`,
     '  "schematic": {',
-    `    "symbolTemplate": ${JSON.stringify(file.schematic.symbolTemplate)},`,
     ...(file.schematic.display ? [`    "display": ${stringifyInline(file.schematic.display)},`] : []),
     ...(file.schematic.netlistProcess ? [`    "netlistProcess": ${JSON.stringify(file.schematic.netlistProcess)},`] : []),
     ...formatSchematicComponents(file.schematic.components),
@@ -326,14 +323,8 @@ function decodeSchematicFile(value: unknown): SchematicContent {
     source,
     SCHEMATIC_KEYS,
     "$.schematic",
-    ["inductorCouplings", "symbolTemplate", "display", "netlistProcess", "layers", "layerObjectStates"]
+    ["inductorCouplings", "display", "netlistProcess", "layers", "layerObjectStates"]
   );
-  let symbolTemplate;
-  try {
-    symbolTemplate = resolveSymbolTemplate(source.symbolTemplate).id;
-  } catch (error) {
-    throw new SchematicDocumentFileError("invalid-schema", `$.schematic.symbolTemplate: ${(error as Error).message}`);
-  }
   const components = requireArray(source.components, "$.schematic.components")
     .map((component, index) => decodeComponent(component, `$.schematic.components[${index}]`));
   const wires = requireArray(source.wires, "$.schematic.wires")
@@ -368,7 +359,6 @@ function decodeSchematicFile(value: unknown): SchematicContent {
   assertValidInductorCouplings(inductorCouplings, components);
   assertValidLabelAttachments(netLabels, wires);
   return {
-    symbolTemplate,
     ...(hasOwn(source, "display") ? { display: decodeDisplaySettings(source.display) } : {}),
     ...(hasOwn(source, "netlistProcess") ? {
       netlistProcess: requireEnum(source.netlistProcess, PROCESS_IDS, "$.schematic.netlistProcess")
@@ -388,9 +378,12 @@ function decodeSchematicFile(value: unknown): SchematicContent {
 function decodeDisplaySettings(value: unknown): SchematicContent["display"] {
   const path = "$.schematic.display";
   const source = requireObject(value, path);
-  requireExactKeys(source, ["wireCrossings", "textFont"], path, ["wireCrossings", "textFont"]);
+  const keys = ["wireCrossings", "textFont", "lineEnds", "junctionSize"];
+  requireExactKeys(source, keys, path, keys);
   return {
     ...(hasOwn(source, "wireCrossings") ? { wireCrossings: requireEnum(source.wireCrossings, ["plain", "hop"] as const, `${path}.wireCrossings`) } : {}),
+    ...(hasOwn(source, "lineEnds") ? { lineEnds: requireEnum(source.lineEnds, ["round", "square"] as const, path + ".lineEnds") } : {}),
+    ...(hasOwn(source, "junctionSize") ? { junctionSize: requireEnum(source.junctionSize, ["small", "medium", "large"] as const, path + ".junctionSize") } : {}),
     ...(hasOwn(source, "textFont") ? { textFont: requireEnum(source.textFont, SCHEMATIC_TEXT_FONTS, `${path}.textFont`) } : {})
   };
 }
@@ -533,13 +526,18 @@ function decodeWire(value: unknown, path: string): Wire {
   return wire;
 }
 
+function requireWireStrokeWidth(value: unknown, path: string) {
+  if (!isWireStrokeWidth(value)) invalid(path, "a line width from 0.5 to 40 in half-unit steps");
+  return value;
+}
+
 function decodeWireAppearance(value: unknown, path: string): WireAppearance {
   const source = requireObject(value, path);
   requireExactKeys(
     source,
-    ["variant", "color", "lineWidth", "startMarker", "endMarker", "digitalSlash", "digitalLabel"],
+    ["variant", "color", "lineWidth", "strokeWidth", "startMarker", "endMarker", "digitalSlash", "digitalLabel"],
     path,
-    ["color", "lineWidth", "startMarker", "endMarker", "digitalSlash", "digitalLabel"]
+    ["color", "lineWidth", "strokeWidth", "startMarker", "endMarker", "digitalSlash", "digitalLabel"]
   );
   return {
     variant: requireEnum(source.variant, ["signal", "wide"] as const, `${path}.variant`),
@@ -547,6 +545,7 @@ function decodeWireAppearance(value: unknown, path: string): WireAppearance {
     ...(hasOwn(source, "lineWidth")
       ? { lineWidth: requireEnum(source.lineWidth, ["a", "2a"] as const, `${path}.lineWidth`) }
       : {}),
+    ...(hasOwn(source, "strokeWidth") ? { strokeWidth: requireWireStrokeWidth(source.strokeWidth, path + ".strokeWidth") } : {}),
     ...(hasOwn(source, "startMarker")
       ? {
           startMarker: requireEnum(
@@ -855,6 +854,7 @@ function snapshotWireAppearance(appearance: WireAppearance): WireAppearance {
     variant: appearance.variant,
     ...(appearance.color !== undefined ? { color: appearance.color } : {}),
     ...(appearance.lineWidth !== undefined ? { lineWidth: appearance.lineWidth } : {}),
+    ...(appearance.strokeWidth !== undefined ? { strokeWidth: appearance.strokeWidth } : {}),
     ...(appearance.startMarker !== undefined ? { startMarker: appearance.startMarker } : {}),
     ...(appearance.endMarker !== undefined ? { endMarker: appearance.endMarker } : {}),
     ...(appearance.digitalSlash !== undefined ? { digitalSlash: appearance.digitalSlash } : {}),

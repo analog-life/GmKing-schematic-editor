@@ -14,6 +14,7 @@ export const SCHEMATIC_UI_ZH: Record<string, string> = {
   "ui.closeSidePanel": "关闭侧边面板",
   "ui.color": "颜色",
   "ui.componentClock": "元件时钟",
+  "ui.shortPin": "短引脚",
   "ui.componentSize": "元件尺寸",
   "ui.componentView": "元件视图",
   "ui.computeFormula": "计算 H(s)、Z",
@@ -124,6 +125,5 @@ export const SCHEMATIC_UI_ZH: Record<string, string> = {
   "ui.width": "宽度",
   "ui.widthGrid": "宽度（网格）",
   "ui.wireEndMarker": "导线终点标记",
-  "ui.wireLineWidth": "导线线宽",
   "ui.wireStartMarker": "导线起点标记"
 };

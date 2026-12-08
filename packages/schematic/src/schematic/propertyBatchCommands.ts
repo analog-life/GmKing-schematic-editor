@@ -1,3 +1,4 @@
+import { setShortPins, shortPinsEnabled, supportsShortPins } from "./shortPinModel";
 import { setComponentScale, supportsComponentScale, type ComponentScale } from "./componentScaleModel";
 import { setVoltageSourceField } from "./voltageSourceModel";
 import { SPNT_POSITION_VALUE_KEY, spntPosition } from "./spntSwitchModel";
@@ -32,8 +33,8 @@ import {
   type DffSettingProperty,
   type DffSettings
 } from "./dffModel";
-import { buildVisibleJunctions } from "./connectivity";
-import { pinTouchesConnectedWire } from "./connectionGraph";
+import { buildConnectivity, buildVisibleJunctions } from "./connectivity";
+import { connectGeometry, connectionNodes, emptyConnections, pinTouchesConnectedWire } from "./connectionGraph";
 import { componentPinPoints } from "./document/documentGeometryModel";
 import { cloneSchematicDocument } from "./document/documentModel";
 import { applyNormalizedDocumentWires, reconcileDocumentConnectionEdit } from "./document/documentWires";
@@ -93,6 +94,7 @@ import {
 } from "./libraryShapeStyleModel";
 import type { SelectionMoveBehavior } from "./selection/selectionMoveTransaction";
 import { normalizeHexColor } from "../shared/color";
+import { referenceFontSize, supportsReferenceStyle } from "./componentReferenceStyle";
 import type {
   ComponentInstance,
   ComponentType,
@@ -109,10 +111,12 @@ import { normalizeInductorCouplings } from "./inductorCouplingModel";
 import { inductorLayout, isInductorLayout, isPlanarInductor, setInductorLayout, type InductorLayout } from "./inductorModel";
 import {
   resolvedWireAppearance,
+  wireBodyAppearance,
   setWireDecoration,
   type WireDecorationPatch
 } from "./wire/wireDecoration";
 import { pointOnPath } from "./wire/wireGeometry";
+import { reserveAnchoredWireId } from "./wire/wireAnchorModel";
 import { componentValueIssue } from "./componentValueSchema";
 import {
   applyWireMoveTopology,
@@ -138,6 +142,7 @@ export type SchematicPropertyBatchCommand =
   | { kind: "voltage-source-field"; key: string; value: string }
   | { kind: "component-time-domain"; timeDomain: FunctionBlockTimeDomain }
   | { kind: "component-filter-kind"; filterKind: FilterKind }
+  | { kind: "component-short-pin"; enabled: boolean }
   | { kind: "component-scale"; scale: ComponentScale }
   | { kind: "component-inductor-layout"; layout: InductorLayout }
   | { kind: "component-clock"; clock: ComponentClock }
@@ -157,6 +162,7 @@ export type SchematicPropertyBatchCommand =
       value: LibraryShapeStyleValue;
     }
   | { kind: "component-label-visibility"; visible: boolean }
+  | { kind: "component-reference-font"; value: string }
   | { kind: "component-value-visibility"; visible: boolean }
   | { kind: "component-gain-polarity"; polarity: GainPolarity }
   | { kind: "component-differential-outputs"; same: boolean }
@@ -333,8 +339,9 @@ export function executeSchematicPropertyBatchCommand(
       }
     }
     return result;
-  } catch {
+  } catch (error) {
     restoreDocumentRollbackSnapshot(document, rollback);
+    if (error instanceof ShortPinConflict) return rejectedResult("topology-conflict", error.message);
     return rejectedResult(
       "apply-failed",
       "Property update failed; the schematic was left unchanged."
@@ -451,6 +458,10 @@ function preflightCommand(
       return preflightComponentGeometryMutation(document, targets, (component) =>
         setFilterKind(component, command.filterKind)
       );
+    case "component-short-pin":
+      if (typeof command.enabled !== "boolean") return invalidValue();
+      if (!onlyComponents(targets) || targets.components.some(component => !supportsShortPins(component.type))) return incompatibleSelection();
+      return preflightComponentMutation(targets, component => setShortPins(cloneComponent(component), command.enabled));
     case "component-scale":
       if (!onlyComponents(targets) || targets.components.some(component => !supportsComponentScale(component.type, command.scale))) return incompatibleSelection();
       return preflightComponentGeometryMutation(document, targets, component => setComponentScale(component, command.scale));
@@ -484,9 +495,7 @@ function preflightCommand(
       ) {
         return incompatibleSelection();
       }
-      return preflightComponentMutation(targets, (component) =>
-        setTransistorCircle(cloneComponent(component), command.visible)
-      );
+      return preflightComponentMutation(targets, (component) => setTransistorCircle(cloneComponent(component), command.visible));
     case "triangle-pins":
     case "triangle-vertex":
       if (!onlyComponents(targets) || targets.components.some(component => component.type !== "triangle")) return incompatibleSelection();
@@ -527,6 +536,12 @@ function preflightCommand(
         onlyComponents(targets),
         targets.components.some((component) => componentLabelVisible(component) !== command.visible)
       );
+    case "component-reference-font": {
+      const value = command.value.trim();
+      if (value && referenceFontSize(value) === undefined) return invalidValue();
+      return readyIf(onlyComponents(targets) && targets.components.every(component => supportsReferenceStyle(component.type)),
+        targets.components.some(component => (component.values.refFontSize ?? "") !== value));
+    }
     case "component-value-visibility":
       if (typeof command.visible !== "boolean") return invalidValue();
       if (!componentValueVisibilityCompatible(targets.components)) return incompatibleSelection();
@@ -750,14 +765,14 @@ function applyCommand(
       applyComponents(targets, changed, component => setMosThickGate(component, command.thick));
       break;
     case "component-inductor-layout":
-      targets.components.forEach(component => {
-        if (setInductorLayout(component, command.layout)) changed.componentIds.push(component.id);
-      });
+      renderScope = applyComponentGeometryMutation(document, targets, component => ({
+        kind: setInductorLayout(component, command.layout) ? "changed" : "noop"
+      }), changed, runtime, targets.components.some(shortPinsEnabled)) ? "document" : "incremental";
       break;
     case "component-transistor-circle":
-      applyComponents(targets, changed, (component) =>
-        setTransistorCircle(component, command.visible)
-      );
+      renderScope = applyComponentGeometryMutation(document, targets, component =>
+        setTransistorCircle(component, command.visible), changed, runtime, targets.components.some(shortPinsEnabled)
+      ) ? "document" : "incremental";
       break;
     case "rectangle-width":
     case "rectangle-height":
@@ -792,6 +807,16 @@ function applyCommand(
         setComponentLabelVisibility(component, command.visible)
       );
       break;
+    case "component-reference-font": {
+      const value = command.value.trim();
+      for (const component of targets.components) {
+        if ((component.values.refFontSize ?? "") === value) continue;
+        if (value) component.values.refFontSize = value;
+        else delete component.values.refFontSize;
+        changed.componentIds.push(component.id);
+      }
+      break;
+    }
     case "component-value-visibility":
       applyComponents(targets, changed, (component) =>
         setComponentValueVisibility(component, command.visible)
@@ -815,6 +840,10 @@ function applyCommand(
         changed,
         runtime
       ) ? "document" : "incremental";
+      break;
+    case "component-short-pin":
+      applyComponentGeometryMutation(document, targets, component => setShortPins(component, command.enabled), changed, runtime, true);
+      renderScope = "document";
       break;
     case "component-scale":
       applyComponentGeometryMutation(document, targets, component => setComponentScale(component, command.scale), changed, runtime);
@@ -1251,7 +1280,8 @@ function applyComponentGeometryMutation(
   targets: ResolvedBatchTargets,
   mutate: (component: ComponentInstance) => { kind: string },
   changed: SchematicPropertyBatchChangedTargets,
-  runtime: SchematicPropertyBatchRuntime
+  runtime: SchematicPropertyBatchRuntime,
+  preserveSharedAnchors = false
 ) {
   const changedComponents = targets.components.filter((component) =>
     mutate(cloneComponent(component)).kind === "changed"
@@ -1271,8 +1301,89 @@ function applyComponentGeometryMutation(
   );
   if (!geometryChanged) return false;
 
+  if (preserveSharedAnchors) retainSharedPinAnchors(before, nextPinPoints);
   finishComponentGeometryChange(document, before, nextPinPoints, "stretch", changed, runtime);
+  if (preserveSharedAnchors) {
+    rejoinCoincidentPins(before.connectionSnapshot, document, new Set(nextPinPoints.keys()));
+    verifyShortPinConnections(before.connectionSnapshot, document);
+  }
   return true;
+}
+
+/** Keep a shared physical node fixed and bridge each retreating terminal back to it. */
+function retainSharedPinAnchors(
+  before: ReturnType<typeof captureComponentGeometryChange>,
+  nextPinPoints: Map<string, Map<string, Point>>
+) {
+  const { topology, connectionSnapshot } = before;
+  // Each terminal follows its own straight lead. Dragging a whole connected
+  // segment here can overwrite another endpoint being shortened in this batch.
+  topology.attachments.forEach(attachment => {
+    if (attachment.kind === "endpoint") attachment.segmentMove = null;
+  });
+  const usedIds = new Set([...connectionSnapshot.wires.map(wire => wire.id), ...topology.attachments.map(attachment => attachment.wireId)]);
+  const wires = new Map(connectionSnapshot.wires.map(wire => [wire.id, wire]));
+  for (const node of connectionNodes(connectionSnapshot).values()) {
+    if (node.pins.length <= 1 && node.wires.length <= 1) continue;
+    for (const pin of node.pins) {
+      const next = nextPinPoints.get(pin.componentId)?.get(pin.pinId);
+      if (!next || samePoint(next, pin.point)) continue;
+      topology.attachments = topology.attachments.filter(attachment => attachment.componentId !== pin.componentId || attachment.pinId !== pin.pinId);
+      const wire = wires.get(node.wires[0]?.wireId);
+      const id = reserveAnchoredWireId(usedIds, "short-" + pin.componentId + "-" + pin.pinId);
+      topology.attachments.push({ kind: "branch", ...pin, anchor: pin.point, wireId: id,
+        routeMode: wire?.routeMode, layerId: wire?.layerId ?? connectionSnapshot.components.find(component => component.id === pin.componentId)?.values["layer:id"],
+        appearance: wire ? wireBodyAppearance(wire) : undefined });
+      topology.connections.wires[id] = [node.id, node.id];
+    }
+  }
+}
+
+class ShortPinConflict extends Error {}
+
+function rejoinCoincidentPins(before: SchematicDocument, after: SchematicDocument, componentIds: Set<string>) {
+  // A bridge can collapse to zero length when both long terminals meet again.
+  // Recreate that direct contact only between pins from the same original net.
+  const original = buildConnectivity(before);
+  const retained = emptyConnections();
+  for (const pin of original.pins) {
+    const pins = retained.pins[pin.componentId] ??= Object.create(null);
+    pins[pin.pinId] = original.rootOf(pin.nodeKey);
+  }
+  connectGeometry(after, { wireIds: new Set(), componentIds, retained, before });
+}
+
+function verifyShortPinConnections(before: SchematicDocument, after: SchematicDocument) {
+  const original = buildConnectivity(before);
+  const current = buildConnectivity(after);
+  const oldPins = new Map(original.pins.map(pin => [pin.nodeKey, pin]));
+  const oldToNew = new Map<string, string>();
+  const newToOld = new Map<string, string>();
+  const compareRoots = (oldRoot: string | null, newRoot: string | null) => {
+    if (oldRoot === null && newRoot === null) return;
+    if (oldRoot === null || newRoot === null || (oldToNew.has(oldRoot) && oldToNew.get(oldRoot) !== newRoot)
+      || (newToOld.has(newRoot) && newToOld.get(newRoot) !== oldRoot)) {
+      throw new ShortPinConflict("The short pin change would alter existing connections.");
+    }
+    oldToNew.set(oldRoot, newRoot);
+    newToOld.set(newRoot, oldRoot);
+  };
+  for (const pin of current.pins) {
+    const previous = oldPins.get(pin.nodeKey)!;
+    const previousRoot = original.rootOf(pin.nodeKey);
+    if (!samePoint(previous.point, pin.point) && (
+      original.rootsAtPoint(pin.point).some(root => root !== previousRoot)
+      || current.rootsAtPoint(pin.point).length > 1
+    )) {
+      throw new ShortPinConflict("The short pin change conflicts with another net at " + pin.point.x + ", " + pin.point.y + ".");
+    }
+    compareRoots(previousRoot, current.rootOf(pin.nodeKey));
+  }
+  const labels = new Map(after.netLabels.map(label => [label.id, label]));
+  for (const label of before.netLabels) {
+    const next = labels.get(label.id);
+    compareRoots(original.rootOfWire(label.attachment.wireId), next ? current.rootOfWire(next.attachment.wireId) : null);
+  }
 }
 
 function rectanglePropertyForCommand(
@@ -1677,6 +1788,7 @@ function successStatus(command: SchematicPropertyBatchCommand, count: number) {
       return `${count} component domain${count === 1 ? "" : "s"} updated.`;
     case "component-filter-kind":
       return `${count} filter kind${count === 1 ? "" : "s"} updated.`;
+    case "component-short-pin": return "Short pins updated.";
     case "component-scale": return "Component size updated.";
     case "component-inductor-layout": return `${count} inductor${count === 1 ? "" : "s"} changed to ${command.layout} turn.`;
     case "component-clock":
@@ -1693,6 +1805,7 @@ function successStatus(command: SchematicPropertyBatchCommand, count: number) {
     case "rectangle-bottom-pins":
       return `${count} rectangle${count === 1 ? "" : "s"} resized.`;
     case "component-label-visibility":
+    case "component-reference-font":
       return `${count} component label${count === 1 ? "" : "s"} updated.`;
     case "component-value-visibility":
       return `${count} component value label${count === 1 ? "" : "s"} updated.`;

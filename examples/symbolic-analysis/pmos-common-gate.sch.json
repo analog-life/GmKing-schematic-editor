@@ -1,7 +1,6 @@
 {
   "format": "adc-helper/schematic",
   "schematic": {
-    "symbolTemplate": "razavi",
     "components": [
       {
         "type": "pmos", "ref": "M1", "x": 420, "y": 340, "rotation": 0, "mirrored": false, "variantId": "3pin-current", "id": "M1",

@@ -7,6 +7,7 @@ import { DEFAULT_POLYLINE_POINTS, polylinePoints, polylineSize } from "./polylin
 import { componentScale, scaleComponentDefinition } from "./componentScaleModel";
 import { DEFAULT_TRIANGLE_SETTINGS, TRIANGLE_VERTICES, triangleSettings, triangleSettingsValues, triangleSize } from "./triangleComponentModel";
 import { blockGeometry, blockPorts, PORT_TERMINAL, readSheetPort, roleForPort } from "./hierarchyPins";
+import { shortPinsEnabled, resolveShortPinGeometry } from "./shortPinModel";
 import {
   boxedComponentPinPoint,
   boxedComponentSize,
@@ -636,7 +637,7 @@ export const COMPONENT_CATALOG: Record<ComponentType, ComponentDef> = {
   battery: twoTerminal("battery", "BAT", "battery", "V", "battery", VOLTAGE_VALUE),
   iprobe: twoTerminal("iprobe", "IP", "iprobe", "IP", "iprobe"),
   diffIProbe: component({
-    type: "diffIProbe", label: "DIP", hotLabel: "differential current probe", valuePrefix: "IP",
+    type: "diffIProbe", label: "DIP", hotLabel: "different iprobe", valuePrefix: "IP",
     terminalClass: "fourTerminal", size: { width: 80, height: 80 }, symbol: "diffIProbe",
     pins: [
       { id: "pPlus", label: "P+", role: "p", x: -40, y: -20 },
@@ -1090,7 +1091,19 @@ export function getComponentVariants(type: ComponentType) {
 
 /** Effective instance definition: disabled pins are absent from rendering and connectivity. */
 export function resolveComponentDef(component: ComponentInstance | ComponentType): ComponentDef {
+  if (typeof component !== "string" && shortPinsEnabled(component)) {
+    const standard = visibleComponentDefinition(component, resolveComponentConfiguration(component));
+    return scaleComponentDefinition(resolveShortPinGeometry(component, standard), componentScale(component));
+  }
+  return resolveStandardComponentDef(component);
+}
+
+export function resolveStandardComponentDef(component: ComponentInstance | ComponentType): ComponentDef {
   const definition = scaleComponentDefinition(resolveComponentConfiguration(component), typeof component === "string" ? 1 : componentScale(component));
+  return visibleComponentDefinition(component, definition);
+}
+
+function visibleComponentDefinition(component: ComponentInstance | ComponentType, definition: ComponentDef) {
   if (!definition.editablePinVisibility) return definition;
   const values = typeof component === "string" ? definition.defaultValues : component.values;
   return {
@@ -1105,6 +1118,9 @@ export function resolveComponentDef(component: ComponentInstance | ComponentType
 
 /** Full pin choices for configuration and validation, including pins currently disabled. */
 export function resolveComponentPinOptions(component: ComponentInstance | ComponentType) {
+  if (typeof component !== "string" && shortPinsEnabled(component)) {
+    return scaleComponentDefinition(resolveShortPinGeometry(component, resolveComponentConfiguration(component)), componentScale(component)).pins;
+  }
   return scaleComponentDefinition(resolveComponentConfiguration(component), typeof component === "string" ? 1 : componentScale(component)).pins;
 }
 
