@@ -53,7 +53,6 @@ const GROUPS: readonly DeviceLibraryGroup[] = [
       "diffAmp",
       "diffOta",
       "diffComparator",
-      "idealGm",
       "amp",
       "gm",
       "analogBuffer"

@@ -31,7 +31,7 @@ function fig32(options: { passiveLoad?: boolean; bypass?: boolean; unloadedForwa
   branch("voltageSource", "V1", { p: "VIN", n: "0" }, "1");
   branch("resistor", "RIN", { p: "VIN", n: "CTRL" }, options.passiveLoad ? "RIN" : "ZS");
   branch("resistor", "RF", { p: "CTRL", n: output }, options.passiveLoad ? "RF" : "ZF");
-  branch("idealGm", "G1", { inp: "CTRL", inn: "0", out: "ACTIVE", ref: "0" }, "GM");
+  branch("vccs", "G1", { cp: "CTRL", cn: "0", p: "ACTIVE", n: "0" }, "GM");
   branch("resistor", "RL", { p: output, n: "0" }, options.passiveLoad ? "RL" : "ZL");
   if (options.passiveLoad) {
     branch("resistor", "RO1", { p: output, n: "0" }, "RO");

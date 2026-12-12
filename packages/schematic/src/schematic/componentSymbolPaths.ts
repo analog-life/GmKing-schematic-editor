@@ -55,6 +55,7 @@ import {
   inductorDotTerminal,
   isPlanarInductor,
   inductorTap,
+  inductorSymbolStyle,
   inductorLayout
 } from "./inductorModel";
 import { planarInductorBody, planarInductorLeads, planarInductorTap, planarInductorDot } from "./symbols/planarInductorSymbols";
@@ -149,7 +150,7 @@ export function componentSymbolPaths(instance: ComponentInstance, def: Component
     : dffModel
     ? dffAccentSymbol(def.size.width, def.size.height, dffModel, visiblePinIds)
     : tap !== "none" && !isPlanarInductor(instance)
-      ? inductorCenterTapSymbol(def.size.width, def.size.height, tap)
+      ? inductorCenterTapSymbol(def.size.width, def.size.height, tap, inductorSymbolStyle(instance))
     : accentPathForInstance(
         def,
         levels,

@@ -31,7 +31,6 @@ const TEMPLATE_REF_PREFIXES: Record<ComponentType, string> = {
   diffAmp: "Ad",
   diffOta: "Gm",
   diffComparator: "DCMP",
-  idealGm: "gm",
   inverter: "X",
   digitalBuffer: "X",
   and: "X",

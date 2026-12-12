@@ -235,8 +235,8 @@ describe("symbolic MNA", () => {
         component("voltageSource", "V1", 100, 0),
         component("gnd", "GND1", 140, 20),
         component("opAmp", "Aop1", 120, 20),
-        component("resistor", "RL", 240, 20),
-        component("gnd", "GND2", 280, 40)
+        component("resistor", "RL", 220, 20),
+        component("gnd", "GND2", 260, 40)
       ]
     });
     const singleInput = netAt(singleEndedDoc, 60, 0);
@@ -253,17 +253,19 @@ describe("symbolic MNA", () => {
       notes: [],
       junctions: [],
       wires: [
-        { id: "diffamp-minus-ground", routeMode: "orthogonal", points: [{ x: 80, y: 100 }, { x: 160, y: 100 }, { x: 160, y: 20 }] }
+        { id: "diffamp-minus-ground", routeMode: "orthogonal", points: [{ x: 80, y: 80 }, { x: 160, y: 80 }, { x: 160, y: 40 }] },
+        { id: "out-upper", routeMode: "orthogonal", points: [{ x: 200, y: 40 }, { x: 240, y: 40 }, { x: 240, y: 20 }] },
+        { id: "out-lower", routeMode: "orthogonal", points: [{ x: 200, y: 80 }, { x: 240, y: 80 }, { x: 240, y: 100 }] }
       ],
       components: [
-        component("voltageSource", "V1", 120, 20),
-        component("gnd", "GND1", 160, 40),
+        component("voltageSource", "V1", 120, 40),
+        component("gnd", "GND1", 160, 60),
         component("diffAmp", "Ad1", 160, 60),
-        component("resistor", "RL", 220, 60, 90),
-        component("gnd", "GND2", 220, 120)
+        component("resistor", "RL", 240, 60, 90),
+        component("gnd", "GND2", 240, 120)
       ]
     });
-    const differentialInput = netAt(differentialDoc, 80, 20);
+    const differentialInput = netAt(differentialDoc, 80, 40);
     const differentialOutputP = pinNet(differentialDoc, "Ad1", "outp");
     const differentialOutputN = pinNet(differentialDoc, "Ad1", "outn");
     const differential = analyzeSchematic(differentialDoc, {
@@ -291,8 +293,8 @@ describe("symbolic MNA", () => {
         component("voltageSource", "V1", 100, 0),
         component("gnd", "GND1", 140, 20),
         component("ota", "Gm1", 120, 20),
-        component("resistor", "RL", 240, 20),
-        component("gnd", "GND2", 280, 40)
+        component("resistor", "RL", 190, 20),
+        component("gnd", "GND2", 230, 40)
       ]
     });
     const singleInput = netAt(singleEndedDoc, 60, 0);
@@ -309,17 +311,19 @@ describe("symbolic MNA", () => {
       notes: [],
       junctions: [],
       wires: [
-        { id: "diffota-minus-ground", routeMode: "orthogonal", points: [{ x: 80, y: 100 }, { x: 160, y: 100 }, { x: 160, y: 20 }] }
+        { id: "diffota-minus-ground", routeMode: "orthogonal", points: [{ x: 80, y: 80 }, { x: 160, y: 80 }, { x: 160, y: 40 }] },
+        { id: "out-upper", routeMode: "orthogonal", points: [{ x: 170, y: 40 }, { x: 240, y: 40 }, { x: 240, y: 20 }] },
+        { id: "out-lower", routeMode: "orthogonal", points: [{ x: 170, y: 80 }, { x: 240, y: 80 }, { x: 240, y: 100 }] }
       ],
       components: [
-        component("voltageSource", "V1", 120, 20),
-        component("gnd", "GND1", 160, 40),
+        component("voltageSource", "V1", 120, 40),
+        component("gnd", "GND1", 160, 60),
         component("diffOta", "Gm1", 160, 60),
-        component("resistor", "RL", 220, 60, 90),
-        component("gnd", "GND2", 220, 120)
+        component("resistor", "RL", 240, 60, 90),
+        component("gnd", "GND2", 240, 120)
       ]
     });
-    const differentialInput = netAt(differentialDoc, 80, 20);
+    const differentialInput = netAt(differentialDoc, 80, 40);
     const differentialOutputP = pinNet(differentialDoc, "Gm1", "outp");
     const differentialOutputN = pinNet(differentialDoc, "Gm1", "outn");
     const differential = analyzeSchematic(differentialDoc, {

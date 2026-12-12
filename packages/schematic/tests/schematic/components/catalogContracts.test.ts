@@ -86,7 +86,6 @@ const EXPECTED_ANALYSIS_MODELS: Readonly<Record<ComponentType, AnalysisModel>> =
   diffAmp: "diffAmp",
   diffOta: "diffOta",
   diffComparator: "annotation",
-  idealGm: "idealGm",
   inverter: "annotation",
   digitalBuffer: "annotation",
   and: "annotation",
@@ -180,7 +179,6 @@ describe("schematic catalog contracts", () => {
       diffAmp: { label: "Gain" },
       diffOta: { label: "Transconductance", unit: "S" },
       diffComparator: { label: "Levels" },
-      idealGm: { label: "Transconductance", unit: "S" },
       amp: { label: "Gain" },
       gm: { label: "Transconductance", unit: "S" },
       spntSwitch: { label: "Position (0 = open)" },
@@ -671,10 +669,10 @@ describe("schematic catalog contracts", () => {
     });
 
     expect(getComponentDef("ota").pins.map((pin) => ({ id: pin.id, x: pin.x, y: pin.y }))).toEqual(
-      getComponentDef("opAmp").pins.map((pin) => ({ id: pin.id, x: pin.x, y: pin.y }))
+      getComponentDef("opAmp").pins.map(({ id, x, y }) => ({ id, x: id === "out" ? 30 : x, y }))
     );
     expect(getComponentDef("diffOta").pins.map((pin) => ({ id: pin.id, x: pin.x, y: pin.y }))).toEqual(
-      getComponentDef("diffAmp").pins.map((pin) => ({ id: pin.id, x: pin.x, y: pin.y }))
+      getComponentDef("diffAmp").pins.map(({ id, x, y }) => ({ id, x: x > 0 ? 10 : x, y }))
     );
   });
 

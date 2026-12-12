@@ -31,6 +31,12 @@ The standalone Web build defaults to English and follows the system color scheme
 
 Optional AI collaboration uses a local loopback connector launched with `npm run agent:connector`. Pair with the editor's **AI** panel. Its **Current status** line follows manual editing, pairing, connection, suspension, and offline states. The page keeps the schematic and applies revision-checked edits through its existing undo history.
 
+## Web visual design
+
+The [approved Web design](AGENTS.md#web-visual-design) pairs a blue and white light theme with a graphite and mint dark theme. Both use straight grid lines. These are design targets, independent of the release version above.
+
+Keep operation feedback and the log in the editor status bar. On Analog Tools, the site shell supplies the shared lower strip with attribution, privacy, copyright and registration links. Standalone Web and portable builds retain only the editor status bar. The embedded library and Obsidian plugin do not import site assets.
+
 ## Development
 
 Read [AGENTS.md](AGENTS.md) for maintenance requirements. In the Analog Tools workspace, see `docs/schematic-editor/handoff.md` in the outer repository for release status, targeted tests, and site deployment. Use `npm run test:note` for TeX notes and `npm run test:web-performance` for Web chunking and lazy formula loading.

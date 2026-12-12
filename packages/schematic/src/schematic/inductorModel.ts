@@ -3,6 +3,9 @@ import { boxedComponentPinPoint, boxedComponentSize } from "./boxedComponentMode
 
 export const INDUCTOR_DOT_VALUE_KEY = "inductorDot";
 export const INDUCTOR_TAP_VALUE_KEY = "inductorTap";
+export const INDUCTOR_SYMBOL_VALUE_KEY = "inductorSymbol";
+export const INDUCTOR_SYMBOL_OPTIONS = [{ value: "3d", label: "3D" }, { value: "plan", label: "plan" }] as const;
+export type InductorSymbol = typeof INDUCTOR_SYMBOL_OPTIONS[number]["value"];
 export const INDUCTOR_LAYOUT_VALUE_KEY = "inductorLayout";
 export const INDUCTOR_LAYOUT_OPTIONS = [
   { id: "single", label: "single turn" },
@@ -16,6 +19,21 @@ export const PLANAR_INDUCTOR_SIZE = boxedComponentSize(4 * PLANAR_INDUCTOR_SCALE
 
 export function isPlanarInductor(instance: ComponentInstance) {
   return isInductor(instance) && instance.variantId === "planar";
+}
+
+export function isInductorSymbol(value: unknown): value is InductorSymbol {
+  return INDUCTOR_SYMBOL_OPTIONS.some(option => option.value === value);
+}
+
+export function inductorSymbolStyle(instance: ComponentInstance): InductorSymbol {
+  return instance.values[INDUCTOR_SYMBOL_VALUE_KEY] === "plan" ? "plan" : "3d";
+}
+
+export function setInductorSymbol(instance: ComponentInstance, symbol: InductorSymbol) {
+  if (!isInductor(instance) || isPlanarInductor(instance) || !isInductorSymbol(symbol) || inductorSymbolStyle(instance) === symbol) return false;
+  if (symbol === "3d") delete instance.values[INDUCTOR_SYMBOL_VALUE_KEY];
+  else instance.values[INDUCTOR_SYMBOL_VALUE_KEY] = symbol;
+  return true;
 }
 
 export function isInductorLayout(value: unknown): value is InductorLayout {

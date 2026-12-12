@@ -71,11 +71,10 @@ export function resolveComponentVisualModel(instance: ComponentInstance, options
   }
   let terminalLeadPath = "";
   if (scale !== 1) {
-    const basePins = def.shortLeadPaths
-      ? def.pins.map(pin => ({ ...pin, x: pin.x / scale, y: pin.y / scale }))
-      : base.def.pins;
+    const scaledPins = def.pins.map(pin => ({ ...pin, x: pin.x / scale, y: pin.y / scale }));
+    const basePins = def.shortLeadPaths ? scaledPins : base.def.pins;
     for (const key of ["path", "accentPath", "pinMarksPath"] as const) {
-      const separated = separateTerminalLeads(appearance[key], basePins, base.def.size.width, base.def.size.height);
+      const separated = separateTerminalLeads(appearance[key], basePins, base.def.size.width, base.def.size.height, scaledPins);
       appearance[key] = separated.body;
       terminalLeadPath += " " + separated.leads;
     }

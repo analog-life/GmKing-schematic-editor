@@ -1,3 +1,4 @@
+import { componentSymbolBounds } from "./view-geometry";
 import { domUi } from "./schematicUiElements";
 import { createSchematicSvgElement } from "./schematicSvgDom";
 import { getComponentDef, PALETTE_ORDER } from "./catalog";
@@ -757,10 +758,13 @@ export function paletteSymbolPreview(type: ComponentType) {
   }, { preview: true });
   const def = model.def;
   const symbolContent = renderSymbolContentSvg(model.symbolContentLayout);
-  const previewPadding = isLibraryShapeType(type)
-    ? Math.max(4, model.symbolStrokeWidth)
-    : 0;
-  const viewBox = `${-previewPadding} ${-previewPadding} ${def.size.width + 2 * previewPadding} ${def.size.height + 2 * previewPadding}`;
+  const previewPadding = isLibraryShapeType(type) ? Math.max(4, model.symbolStrokeWidth) : 0;
+  const bounds = type === "gm" ? componentSymbolBounds(def) : null;
+  const left = Math.min(-previewPadding, bounds?.x ?? 0);
+  const top = Math.min(-previewPadding, bounds?.y ?? 0);
+  const right = Math.max(def.size.width + previewPadding, bounds ? bounds.x + bounds.width : 0);
+  const bottom = Math.max(def.size.height + previewPadding, bounds ? bounds.y + bounds.height : 0);
+  const viewBox = `${left} ${top} ${right - left} ${bottom - top}`;
   return `
     <svg class="palette-symbol-preview" viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
       ${model.path ? `<path d="${escapeAttribute(model.path)}" fill="none" stroke="currentColor" stroke-width="${model.symbolStrokeWidth}" stroke-linecap="round" stroke-linejoin="round"></path>` : ""}

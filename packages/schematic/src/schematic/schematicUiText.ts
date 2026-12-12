@@ -97,6 +97,7 @@ const STATUS_ZH: Readonly<Record<string, string>> = {
   "The selected objects do not all support this property.": "部分所选对象不支持此属性。",
   "Property edit cancelled.": "已取消属性编辑。",
   "Voltage source setting updated.": "已更新电压源设置。",
+  "Inductor symbol updated.": "已更新电感符号。",
   "Short pins updated.": "已更新短引脚。",
   "The short pin change would alter existing connections.": "调整短引脚会改变现有连接，已取消。",
   "Component size updated.": "已更新器件尺寸。",

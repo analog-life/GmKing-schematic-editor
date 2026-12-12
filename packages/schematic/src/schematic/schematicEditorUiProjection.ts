@@ -449,6 +449,10 @@ function componentProperties<T extends object>(el: UiBuilder<T>["el"]) {
         )
       ),
       el("div", { class: "property-pin-list", "data-property-pin-visibility-row": true, hidden: true }),
+      el("div", { class: "property-row", "data-property-inductor-symbol-row": true, hidden: true },
+        el("span", {}, message("ui.symbol", "Symbol")),
+        el("div", { class: "property-segmented", role: "group", "aria-label": message("ui.symbol", "Symbol"), "data-property-inductor-symbol": true })
+      ),
       el("div", { class: "property-row", "data-property-inductor-dot-row": true, hidden: true },
         el("span", {}, message("ui.dot", "Dot")),
         el("div", {

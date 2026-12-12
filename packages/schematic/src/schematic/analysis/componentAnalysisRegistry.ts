@@ -21,7 +21,6 @@ export type AnalysisModel =
   | "ota"
   | "diffAmp"
   | "diffOta"
-  | "idealGm"
   | "mosfet"
   | "bjt"
   | "blackBox"
@@ -60,7 +59,6 @@ export const COMPONENT_ANALYSIS_REGISTRY = {
   diffAmp: { model: "diffAmp" },
   diffOta: { model: "diffOta" },
   diffComparator: { model: "annotation" },
-  idealGm: { model: "idealGm" },
   inverter: { model: "annotation" },
   digitalBuffer: { model: "annotation" },
   and: { model: "annotation" },

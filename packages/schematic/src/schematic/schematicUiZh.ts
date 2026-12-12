@@ -54,6 +54,7 @@ export const SCHEMATIC_UI_ZH: Record<string, string> = {
   "ui.heightGrid": "高度（网格）",
   "ui.inductorCenterTapSide": "电感中心抽头方向",
   "ui.inductorDottedTerminal": "电感同名端",
+  "ui.symbol": "符号",
   "ui.inductorLayout": "电感版图",
   "ui.inputImpedance": "输入阻抗",
   "ui.inputNegative": "输入 −",

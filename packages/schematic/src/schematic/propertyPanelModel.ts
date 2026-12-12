@@ -8,7 +8,7 @@ import type {
   DffClockEdge,
   DffControlMode
 } from "./dffModel";
-import type { InductorDotTerminal, InductorTap, InductorLayout } from "./inductorModel";
+import type { InductorDotTerminal, InductorTap, InductorLayout, InductorSymbol } from "./inductorModel";
 import type {
   ComponentType,
   GainPolarity,
@@ -104,6 +104,7 @@ export interface SchematicPropertyPanelInductorCouplingInput {
 
 export interface SchematicPropertyPanelComponentInput {
   refFontSize?: AggregateValue<string>;
+  inductorSymbol?: AggregateValue<InductorSymbol>;
   inductorLayout?: AggregateValue<InductorLayout>;
   cellType?: AggregateValue<ComponentType>;
   cells?: readonly SchematicPropertyPanelCell[];

@@ -3,9 +3,11 @@ import type { PinDef, Point } from "../types";
 /** Separate terminal-adjacent straight segments without changing the artwork.
  * Symbol builders emit absolute SVG commands; pin IDs/geometry remain catalog-owned.
  */
-export function separateTerminalLeads(data: string, pins: readonly PinDef[], width: number, height: number) {
-  const terminals = pins.map(pin => ({ x: width / 2 + pin.x, y: height / 2 + pin.y }));
-  const isTerminal = (point: Point) => terminals.some(pin => Math.abs(pin.x - point.x) < 1e-6 && Math.abs(pin.y - point.y) < 1e-6);
+export function separateTerminalLeads(data: string, pins: readonly PinDef[], width: number, height: number, renderedPins = pins) {
+  const xy = (pin: PinDef) => ({ x: width / 2 + pin.x, y: height / 2 + pin.y });
+  const terminals = pins.map((pin, index) => ({ origin: xy(pin), target: xy(renderedPins[index]) }));
+  const terminalAt = (point: Point) => terminals.find(({ origin }) =>
+    Math.abs(origin.x - point.x) < 1e-6 && Math.abs(origin.y - point.y) < 1e-6);
   let point = { x: 0, y: 0 };
   let start = point;
   const body: string[] = [];
@@ -17,8 +19,12 @@ export function separateTerminalLeads(data: string, pins: readonly PinDef[], wid
       : command === "V" ? { x: point.x, y: numbers[0] }
       : { x: numbers.at(-2)!, y: numbers.at(-1)! };
     if (command === "M") start = next;
-    if (["L", "H", "V"].includes(command) && (isTerminal(point) || isTerminal(next))) {
-      leads.push(`M ${point.x} ${point.y} L ${next.x} ${next.y}`);
+    const startPin = terminalAt(point);
+    const endPin = terminalAt(next);
+    if ((startPin || endPin) && ["L", "H", "V"].includes(command)) {
+      const from = startPin?.target ?? point;
+      const to = endPin?.target ?? next;
+      leads.push(`M ${from.x} ${from.y} L ${to.x} ${to.y}`);
       body.push(`M ${next.x} ${next.y}`);
     } else body.push(match[0].trim());
     point = next;

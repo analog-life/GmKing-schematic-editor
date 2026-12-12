@@ -610,6 +610,7 @@ describe("executeSchematicPropertyBatchCommand", () => {
     amplifier.values.differentialOutputsSame = "true";
     const comparator = fixtureComponent("diffComparator", "DCMP1", 500, 200);
     const originalTopOutput = componentPinPoint(amplifier, "outp");
+    const originalBottomOutput = componentPinPoint(amplifier, "outn");
     const outputWire = fixtureWire("output-wire", [
       originalTopOutput,
       { x: originalTopOutput.x + 80, y: originalTopOutput.y }
@@ -633,15 +634,14 @@ describe("executeSchematicPropertyBatchCommand", () => {
       targets: { componentIds: [amplifier.id, comparator.id], wireIds: [] }
     });
     expect(amplifier.values.differentialOutputsSame).toBeUndefined();
-    expect(resolveComponentDef(amplifier).pins.find((pin) => pin.x > 0 && pin.y === -40)?.id).toBe("outn");
-    expect(resolveComponentDef(amplifier).pins.find((pin) => pin.x > 0 && pin.y === 40)?.id).toBe("outp");
+    expect(componentPinPoint(amplifier, "outn")).toEqual(originalTopOutput);
+    expect(componentPinPoint(amplifier, "outp")).toEqual(originalBottomOutput);
     expect(outputWire.points[0]).toEqual(originalTopOutput);
-    expect(componentPinPoint(amplifier, "outp")).not.toEqual(originalTopOutput);
 
     expect(history.push(document)).toBe(true);
     const undone = history.undo();
     expect(undone?.components[0].values.differentialOutputsSame).toBe("true");
-    expect(resolveComponentDef(undone!.components[0]).pins.find((pin) => pin.x > 0 && pin.y === -40)?.id).toBe("outp");
+    expect(componentPinPoint(undone!.components[0], "outp")).toEqual(originalTopOutput);
     expect(undone?.wires[0].points[0]).toEqual(originalTopOutput);
 
     const singleEnded = fixtureComponent("opAmp", "OA1", 800, 200);

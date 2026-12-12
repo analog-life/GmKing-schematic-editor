@@ -45,6 +45,9 @@ import {
   isInductorDotTerminal,
   isInductorTap,
   isInductorLayout,
+  INDUCTOR_SYMBOL_OPTIONS,
+  isInductorSymbol,
+  type InductorSymbol,
   INDUCTOR_LAYOUT_OPTIONS,
   type InductorDotTerminal,
   type InductorTap,
@@ -147,6 +150,7 @@ export interface SchematicPropertyPanelControllerCallbacks {
   onComponentMosThickGateChange?: (thick: boolean) => void;
   onComponentInductorTapChange?: (tap: InductorTap) => void;
   onComponentInductorDotChange?: (terminal: InductorDotTerminal) => void;
+  onComponentInductorSymbolChange?: (symbol: InductorSymbol) => void;
   onComponentInductorLayoutChange?: (layout: InductorLayout) => void;
   onInductorCouplingAdd?: () => void;
   onInductorCouplingSelect?: (couplingId: string) => void;
@@ -255,6 +259,8 @@ type PropertyPanelElements = {
   valueUnit: HTMLElement;
   vsourceFields: HTMLElement | null;
   inductorFields: HTMLElement;
+  inductorSymbolRow: HTMLElement | null;
+  inductorSymbolControl: HTMLElement | null;
   inductorLayoutRow: HTMLElement | null;
   inductorLayoutSelect: HTMLSelectElement | null;
   inductorTapControl: HTMLElement;
@@ -597,6 +603,8 @@ export class SchematicPropertyPanelController {
       valueUnit,
       vsourceFields,
       inductorFields,
+      inductorSymbolRow: this.root.querySelector<HTMLElement>("[data-property-inductor-symbol-row]"),
+      inductorSymbolControl: this.root.querySelector<HTMLElement>("[data-property-inductor-symbol]"),
       inductorLayoutRow,
       inductorLayoutSelect,
       inductorTapControl,
@@ -956,6 +964,10 @@ export class SchematicPropertyPanelController {
     if (component.inductorLayout && elements.inductorLayoutSelect) {
       elements.inductorLayoutSelect.replaceChildren(...INDUCTOR_LAYOUT_OPTIONS.map(option => this.createOption(option.id, option.label)));
       this.syncSelectAggregate(elements.inductorLayoutSelect, component.inductorLayout);
+    }
+    if (elements.inductorSymbolRow) elements.inductorSymbolRow.hidden = !component.inductorSymbol;
+    if (component.inductorSymbol && elements.inductorSymbolControl) {
+      this.syncSegmentedButtons(elements.inductorSymbolControl, INDUCTOR_SYMBOL_OPTIONS, component.inductorSymbol, "propertyInductorSymbolValue");
     }
     this.syncInductor(elements, component.inductor);
     if (elements.rectangleFields) elements.rectangleFields.hidden = !component.rectangle;
@@ -1827,6 +1839,13 @@ export class SchematicPropertyPanelController {
       event.preventDefault();
       const tap = tapButton.dataset.propertyInductorTapValue;
       if (isInductorTap(tap)) this.callbacks.onComponentInductorTapChange?.(tap);
+      return;
+    }
+    const symbolButton = this.closestInRoot<HTMLButtonElement>(event, "[data-property-inductor-symbol-value]");
+    if (symbolButton && !symbolButton.disabled) {
+      event.preventDefault();
+      const symbol = symbolButton.dataset.propertyInductorSymbolValue;
+      if (isInductorSymbol(symbol)) this.callbacks.onComponentInductorSymbolChange?.(symbol);
       return;
     }
     const dotButton = this.closestInRoot<HTMLButtonElement>(event, "[data-property-inductor-dot-value]");

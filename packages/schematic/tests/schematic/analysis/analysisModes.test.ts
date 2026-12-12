@@ -56,15 +56,15 @@ function feedbackFixture(paired: boolean, bypass = false) {
       place("diffOta", "G1", { inp: "XP", inn: "XN", outp: "YP", outn: "YN" }, "GF");
       place("resistor", "R3", { p: "XN", n: "0" }, "RX");
       place("resistor", "R4", { p: "YN", n: "0" }, "RY");
-      place("idealGm", "G3", { inp: "YN", inn: "0", out: "XN", ref: "0" }, "GR");
+      place("vccs", "G3", { cp: "YN", cn: "0", p: "XN", n: "0" }, "GR");
     } else {
       place("iprobe", "IP1", { p: "XP", n: bypass ? "XP" : "YP" });
-      place("idealGm", "G1", { inp: "XP", inn: "0", out: "YP", ref: "0" }, "GF");
+      place("vccs", "G1", { cp: "XP", cn: "0", p: "YP", n: "0" }, "GF");
     }
     place("resistor", "R1", { p: "XP", n: "0" }, "RX");
     place("resistor", "R2", { p: "YP", n: "0" }, "RY");
     place("capacitor", "C1", { p: "YP", n: paired ? "YN" : "0" }, "CL");
-    place("idealGm", "G2", { inp: "YP", inn: "0", out: "XP", ref: "0" }, "GR");
+    place("vccs", "G2", { cp: "YP", cn: "0", p: "XP", n: "0" }, "GR");
   });
 }
 

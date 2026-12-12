@@ -8,7 +8,7 @@ import { GRID_SIZE, type ComponentDef, type ComponentInstance, type ComponentTyp
 export const SHORT_PIN_VALUE_KEY = "shortPin";
 
 const excluded = new Set<ComponentType>([
-  "vcvs", "vccs", "cccs", "ccvs", "gm", "idealGm",
+  "vcvs", "vccs", "cccs", "ccvs", "gm",
   "rectangle", "triangle", "circle", "polygon", "polyline", "arc", "annotation"
 ]);
 

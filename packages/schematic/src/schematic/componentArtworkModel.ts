@@ -1,3 +1,4 @@
+import { amplifierReferenceBox } from "./symbols/amplifierSymbols";
 import { voltageSourceDisplayValue } from "./voltageSourceModel";
 import { splitComponentName } from "./componentNameFormat";
 export { splitComponentName } from "./componentNameFormat";
@@ -174,6 +175,8 @@ function componentNameAnchor(
     return { x: anchor.x * scale, y: anchor.y * scale };
   }
   if (def.centeredRefLabel) {
+    const amp = amplifierReferenceBox(def.symbol, def.size.width, def.size.height, def.geometryScale ?? 1);
+    if (amp) return { x: instance.mirrored ? def.size.width - amp.x : amp.x, y: amp.y };
     if (def.bodyPolygon) {
       const center = def.bodyPolygon.reduce((sum, point) => ({ x: sum.x + point.x / def.bodyPolygon!.length, y: sum.y + point.y / def.bodyPolygon!.length }), { x: 0, y: 0 });
       return { x: def.size.width / 2 + (instance.mirrored ? -center.x : center.x), y: def.size.height / 2 + center.y };

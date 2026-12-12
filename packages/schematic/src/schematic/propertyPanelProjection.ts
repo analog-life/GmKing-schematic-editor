@@ -89,7 +89,7 @@ import {
   inductorCouplingRatio,
   inductorCouplingsFor
 } from "./inductorCouplingModel";
-import { inductorDotTerminal, inductorTap, isPlanarInductor, inductorLayout } from "./inductorModel";
+import { inductorDotTerminal, inductorTap, isPlanarInductor, inductorLayout, inductorSymbolStyle } from "./inductorModel";
 import {
   COMPONENT_CLOCK_OPTIONS,
   componentClockForInstance,
@@ -371,6 +371,10 @@ function buildComponentInput(
 
   if (components.every((component) => componentSupportsProperty(component, "transistorCircle"))) {
     input.transistorCircle = aggregateValues(components.map(transistorCircleVisible));
+  }
+
+  if (components.every(component => component.type === "inductor" && !isPlanarInductor(component))) {
+    input.inductorSymbol = aggregateValues(components.map(inductorSymbolStyle));
   }
 
   if (components.every(isPlanarInductor)) {

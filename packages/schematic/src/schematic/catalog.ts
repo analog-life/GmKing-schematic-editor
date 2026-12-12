@@ -1,4 +1,5 @@
 import { SYMBOL_GRID_SIZE, type ComponentDef, type ComponentInstance, type ComponentType, type ComponentVariantDef, type ComponentVariantId, type PinDef, type TerminalClass } from "./types";
+import { AMPLIFIER_PIN_ROW, DIFFERENTIAL_AMPLIFIER_PINS, SINGLE_ENDED_AMPLIFIER_PINS } from "./amplifierPinGeometry";
 import { arcPoints, arcSize, DEFAULT_ARC_POINTS } from "./arcComponentModel";
 import { circleSize } from "./circleComponentModel";
 import { libraryPathSize } from "./libraryPathPoints";
@@ -81,6 +82,7 @@ import {
   isPlanarInductor,
   planarInductorPins,
   inductorTap,
+  inductorSymbolStyle,
   tappedInductorPins
 } from "./inductorModel";
 
@@ -111,11 +113,16 @@ const DIODE_PINS: PinDef[] = [
 const GROUND_PINS: PinDef[] = [{ id: "g", label: "0", role: "gnd", x: 0, y: -20 }];
 const VDD_PINS: PinDef[] = [{ id: "vdd", label: "VDD", role: "p", x: 0, y: 20 }];
 
-const THREE_TERMINAL_AMP_PINS: PinDef[] = [
-  { id: "inp", label: "+", role: "ctrlP", x: -60, y: -20 },
-  { id: "inn", label: "-", role: "ctrlN", x: -60, y: 20 },
-  { id: "out", label: "out", role: "out", x: 80, y: 0 }
-];
+function threeTerminalAmplifierPins(outputX: number): PinDef[] {
+  const { inputX } = SINGLE_ENDED_AMPLIFIER_PINS;
+  return [
+    { id: "inp", label: "+", role: "ctrlP", x: inputX, y: -AMPLIFIER_PIN_ROW },
+    { id: "inn", label: "-", role: "ctrlN", x: inputX, y: AMPLIFIER_PIN_ROW },
+    { id: "out", label: "out", role: "out", x: outputX, y: 0 }
+  ];
+}
+
+const THREE_TERMINAL_AMP_PINS = threeTerminalAmplifierPins(SINGLE_ENDED_AMPLIFIER_PINS.triangleOutputX);
 
 const CLOCKED_THREE_TERMINAL_AMP_PINS: PinDef[] = [
   ...THREE_TERMINAL_AMP_PINS,
@@ -136,23 +143,21 @@ const CURRENT_CONTROLLED_PINS: PinDef[] = [
   { id: "sn", label: "sn", role: "senseN", x: 40, y: 20 }
 ];
 
-const DIFFERENTIAL_FOUR_PORT_PINS: PinDef[] = [
-  { id: "inp", label: "in+", role: "ctrlP", x: -80, y: -40 },
-  { id: "inn", label: "in-", role: "ctrlN", x: -80, y: 40 },
-  { id: "outp", label: "out+", role: "outP", x: 60, y: -40 },
-  { id: "outn", label: "out-", role: "outN", x: 60, y: 40 }
-];
+function differentialAmplifierPins(outputX: number): PinDef[] {
+  const { inputX } = DIFFERENTIAL_AMPLIFIER_PINS;
+  return [
+    { id: "inp", label: "in+", role: "ctrlP", x: inputX, y: -AMPLIFIER_PIN_ROW },
+    { id: "inn", label: "in-", role: "ctrlN", x: inputX, y: AMPLIFIER_PIN_ROW },
+    { id: "outp", label: "out+", role: "outP", x: outputX, y: -AMPLIFIER_PIN_ROW },
+    { id: "outn", label: "out-", role: "outN", x: outputX, y: AMPLIFIER_PIN_ROW }
+  ];
+}
+
+const DIFFERENTIAL_FOUR_PORT_PINS = differentialAmplifierPins(DIFFERENTIAL_AMPLIFIER_PINS.triangleOutputX);
 
 const CLOCKED_DIFFERENTIAL_FIVE_PORT_PINS: PinDef[] = [
   ...DIFFERENTIAL_FOUR_PORT_PINS,
   { id: "clk", label: "clk", role: "clk", x: 0, y: 80 }
-];
-
-const IDEAL_GM_PINS: PinDef[] = [
-  { id: "inp", label: "in+", role: "ctrlP", x: -40, y: -20 },
-  { id: "inn", label: "in-", role: "ctrlN", x: -40, y: 20 },
-  { id: "out", label: "out", role: "out", x: 40, y: -20 },
-  { id: "ref", label: "ref", role: "n", x: 40, y: 20 }
 ];
 
 const INVERTER_PINS: PinDef[] = [
@@ -421,7 +426,7 @@ function threeTerminalAmplifier(
     ...valueField,
     centeredRefLabel: true,
     size: THREE_TERMINAL_SIZE,
-    pins: THREE_TERMINAL_AMP_PINS,
+    pins: type === "ota" ? threeTerminalAmplifierPins(SINGLE_ENDED_AMPLIFIER_PINS.trapezoidOutputX) : THREE_TERMINAL_AMP_PINS,
     symbol
   });
 }
@@ -443,7 +448,7 @@ function differentialAmplifier(
     ...valueField,
     centeredRefLabel: true,
     size: DIFFERENTIAL_FOUR_PORT_SIZE,
-    pins: DIFFERENTIAL_FOUR_PORT_PINS,
+    pins: type === "diffOta" ? differentialAmplifierPins(DIFFERENTIAL_AMPLIFIER_PINS.trapezoidOutputX) : DIFFERENTIAL_FOUR_PORT_PINS,
     symbol
   });
 }
@@ -637,7 +642,7 @@ export const COMPONENT_CATALOG: Record<ComponentType, ComponentDef> = {
   battery: twoTerminal("battery", "BAT", "battery", "V", "battery", VOLTAGE_VALUE),
   iprobe: twoTerminal("iprobe", "IP", "iprobe", "IP", "iprobe"),
   diffIProbe: component({
-    type: "diffIProbe", label: "DIP", hotLabel: "different iprobe", valuePrefix: "IP",
+    type: "diffIProbe", label: "DIP", hotLabel: "different_iprobe", valuePrefix: "IP",
     terminalClass: "fourTerminal", size: { width: 80, height: 80 }, symbol: "diffIProbe",
     pins: [
       { id: "pPlus", label: "P+", role: "p", x: -40, y: -20 },
@@ -729,7 +734,7 @@ export const COMPONENT_CATALOG: Record<ComponentType, ComponentDef> = {
   vccs: fourTerminal("vccs", "G", "vccs", "gm", VOLTAGE_CONTROLLED_PINS, TRANSCONDUCTANCE_VALUE),
   cccs: fourTerminal("cccs", "F", "cccs", "beta", CURRENT_CONTROLLED_PINS, GAIN_VALUE),
   ccvs: fourTerminal("ccvs", "H", "ccvs", "Rm", CURRENT_CONTROLLED_PINS, TRANSRESISTANCE_VALUE),
-  opAmp: threeTerminalAmplifier("opAmp", "OA", "opamp", "Aop", "opAmp", GAIN_VALUE),
+  opAmp: threeTerminalAmplifier("opAmp", "OPA", "opamp", "Aop", "opAmp", GAIN_VALUE),
   ota: threeTerminalAmplifier("ota", "OTA", "ota", "Gm", "ota", TRANSCONDUCTANCE_VALUE),
   comparator: component({
     type: "comparator",
@@ -773,10 +778,6 @@ export const COMPONENT_CATALOG: Record<ComponentType, ComponentDef> = {
     pins: DIFFERENTIAL_FOUR_PORT_PINS,
     symbol: "differentialComparator"
   }),
-  idealGm: {
-    ...fourTerminal("idealGm", "gm", "idealgm", "gm", IDEAL_GM_PINS, TRANSCONDUCTANCE_VALUE),
-    centeredRefLabel: true
-  },
   inverter: component({
     type: "inverter",
     label: "INV",
@@ -1053,7 +1054,6 @@ export const PALETTE_ORDER: ComponentType[] = [
   "diffAmp",
   "diffOta",
   "diffComparator",
-  "idealGm",
   "inverter",
   "digitalBuffer",
   "and",
@@ -1166,14 +1166,17 @@ function resolveComponentConfiguration(component: ComponentInstance | ComponentT
         variantLabel: "layout"
       };
     }
+    const symbol = inductorSymbolStyle(component) === "plan" ? "inductor-plan" : base.symbol;
     if (tap !== "none") {
       return {
         ...base,
         terminalClass: "threeTerminal",
         size: { ...TAPPED_INDUCTOR_SIZE },
-        pins: tappedInductorPins(tap)
+        pins: tappedInductorPins(tap),
+        symbol
       };
     }
+    return { ...base, symbol, variantId: "coil", variantLabel: "schematic" };
   }
   if (base.type === "dff") {
     const settings = typeof component === "string"

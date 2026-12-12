@@ -34,7 +34,6 @@ export type ComponentType =
   | "diffAmp"
   | "diffOta"
   | "diffComparator"
-  | "idealGm"
   | "inverter"
   | "digitalBuffer"
   | "and"

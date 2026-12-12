@@ -108,7 +108,7 @@ import type {
   Wire
 } from "./types";
 import { normalizeInductorCouplings } from "./inductorCouplingModel";
-import { inductorLayout, isInductorLayout, isPlanarInductor, setInductorLayout, type InductorLayout } from "./inductorModel";
+import { inductorLayout, isInductorLayout, isPlanarInductor, setInductorLayout, type InductorLayout, isInductorSymbol, setInductorSymbol, type InductorSymbol } from "./inductorModel";
 import {
   resolvedWireAppearance,
   wireBodyAppearance,
@@ -144,6 +144,7 @@ export type SchematicPropertyBatchCommand =
   | { kind: "component-filter-kind"; filterKind: FilterKind }
   | { kind: "component-short-pin"; enabled: boolean }
   | { kind: "component-scale"; scale: ComponentScale }
+  | { kind: "component-inductor-symbol"; symbol: InductorSymbol }
   | { kind: "component-inductor-layout"; layout: InductorLayout }
   | { kind: "component-clock"; clock: ComponentClock }
   | { kind: "component-transistor-circle"; visible: boolean }
@@ -465,6 +466,10 @@ function preflightCommand(
     case "component-scale":
       if (!onlyComponents(targets) || targets.components.some(component => !supportsComponentScale(component.type, command.scale))) return incompatibleSelection();
       return preflightComponentGeometryMutation(document, targets, component => setComponentScale(component, command.scale));
+    case "component-inductor-symbol":
+      if (!isInductorSymbol(command.symbol)) return invalidValue();
+      if (!onlyComponents(targets) || targets.components.some(component => component.type !== "inductor" || isPlanarInductor(component))) return incompatibleSelection();
+      return preflightComponentMutation(targets, component => ({ kind: setInductorSymbol(cloneComponent(component), command.symbol) ? "changed" : "noop" }));
     case "component-inductor-layout":
       if (!isInductorLayout(command.layout)) return invalidValue();
       if (!onlyComponents(targets) || !targets.components.every(isPlanarInductor)) return incompatibleSelection();
@@ -763,6 +768,11 @@ function applyCommand(
       break;
     case "component-mos-thick-gate":
       applyComponents(targets, changed, component => setMosThickGate(component, command.thick));
+      break;
+    case "component-inductor-symbol":
+      renderScope = applyComponentGeometryMutation(document, targets, component => ({
+        kind: setInductorSymbol(component, command.symbol) ? "changed" : "noop"
+      }), changed, runtime, targets.components.some(shortPinsEnabled)) ? "document" : "incremental";
       break;
     case "component-inductor-layout":
       renderScope = applyComponentGeometryMutation(document, targets, component => ({
@@ -1790,6 +1800,7 @@ function successStatus(command: SchematicPropertyBatchCommand, count: number) {
       return `${count} filter kind${count === 1 ? "" : "s"} updated.`;
     case "component-short-pin": return "Short pins updated.";
     case "component-scale": return "Component size updated.";
+    case "component-inductor-symbol": return "Inductor symbol updated.";
     case "component-inductor-layout": return `${count} inductor${count === 1 ? "" : "s"} changed to ${command.layout} turn.`;
     case "component-clock":
       return `${count} component clock setting${count === 1 ? "" : "s"} updated.`;

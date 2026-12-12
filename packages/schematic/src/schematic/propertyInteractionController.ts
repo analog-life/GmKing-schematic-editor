@@ -187,6 +187,7 @@ export class SchematicPropertyInteractionController {
   callbacks(special: SchematicPropertyPanelControllerCallbacks): SchematicPropertyPanelControllerCallbacks {
     return {
       ...special,
+      onComponentInductorSymbolChange: (symbol) => this.run({ kind: "component-inductor-symbol", symbol }),
       onComponentInductorLayoutChange: (layout) => this.run({ kind: "component-inductor-layout", layout }),
       onComponentCellChange: (value) => this.setSelectedComponentCell(value),
       onComponentColorChange: (value) => this.setSelectedComponentColor(value),

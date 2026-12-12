@@ -39,6 +39,7 @@ import {
   capacitorPlateSymbol,
   capacitorSymbol,
   inductorSymbol,
+  inductorPlanSymbol,
   resistorSymbol,
   variableCapacitorSymbol,
   variablePassiveArrowMarkerSymbol,
@@ -68,6 +69,7 @@ import {
   differentialOtaLeadSymbol,
   opAmpBodySymbol,
   otaBodySymbol,
+  otaLeadSymbol,
   singleInputAmplifierBodySymbol,
   singleInputAmplifierLeadSymbol,
   singleEndedAmpLeadSymbol,
@@ -157,6 +159,7 @@ const SYMBOL_DEFINITIONS: Record<string, SymbolDefinition> = {
     marker: variablePassiveArrowMarkerSymbol
   },
   inductor: { body: inductorSymbol },
+  "inductor-plan": { body: inductorPlanSymbol },
   "inductor-planar": {
     body: planarInductorLeads,
     accent: (width, height) => planarInductorBody(width, height),
@@ -245,7 +248,7 @@ const SYMBOL_DEFINITIONS: Record<string, SymbolDefinition> = {
   },
   ota: {
     body: otaBodySymbol,
-    accent: singleEndedAmpLeadSymbol,
+    accent: otaLeadSymbol,
     strokeWidth: (lineWidth) => 2 * lineWidth
   },
   comparator: {

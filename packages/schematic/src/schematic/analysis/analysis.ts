@@ -535,7 +535,6 @@ function stampComponent(
   if (model === "ota") system.stampVccs(component.pins.out, "0", component.pins.inp, component.pins.inn, value);
   if (model === "diffAmp") system.stampVcvs(component.instance.ref, component.pins.outp, component.pins.outn, component.pins.inp, component.pins.inn, value);
   if (model === "diffOta") system.stampVccs(component.pins.outp, component.pins.outn, component.pins.inp, component.pins.inn, value);
-  if (model === "idealGm") system.stampVccs(component.pins.out, component.pins.ref, component.pins.inp, component.pins.inn, value);
 }
 
 function buildSystem(
